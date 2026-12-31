@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Koperasi Jamaya - Keuangan Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bca-dark: #003366;
+            --bca-mid: #005BAA;
+            --bca-bright: #0088E8;
+            --bca-cyan: #00C2FF;
+            --bg-surface: #EAF4FF;
+        }
+
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-surface);
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(0, 194, 255, 0.24) 0%, transparent 40%),
+                radial-gradient(circle at 88% 14%, rgba(0, 91, 170, 0.22) 0%, transparent 42%),
+                radial-gradient(circle at 50% 95%, rgba(0, 136, 232, 0.16) 0%, transparent 48%),
+                linear-gradient(160deg, #F5FAFF 0%, #DFEEFC 55%, #CFE4FA 100%);
+            color: #0F172A;
+            min-height: 100vh;
+            overflow-x: hidden;
+            font-size: 11.5px;
+        }
+
+        h1, h2, h3, h4, .font-mono { font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif; }
+        .font-formal { font-family: 'Merriweather', 'Times New Roman', Georgia, serif; }
+
+        .reveal-item {
+            opacity: 0;
+            transform: translateY(14px) scale(0.985);
+            transition: opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1), transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: opacity, transform;
+        }
+        .reveal-item.is-visible { opacity: 1; transform: translateY(0) scale(1); }
+
+        @keyframes menuSlideIn {
+            0% { opacity: 0; transform: translateY(10px) scale(0.985); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .tab-content-active { animation: menuSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        .parallax-text { will-change: transform; transition: transform 0.08s linear; }
+        .parallax-bg-text {
+            position: fixed; top: 52%; left: 50%; transform: translate(-50%, -50%);
+            font-size: clamp(2.8rem, 11vw, 8.5rem); font-weight: 900; letter-spacing: 0.16em;
+            background: linear-gradient(180deg, rgba(0, 91, 170, 0.06), rgba(0, 194, 255, 0.015));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            pointer-events: none; user-select: none; z-index: 0; white-space: nowrap;
+        }
+
+        .menu-btn {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 0.85rem;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(8px);
+            color: #E8F6FF;
+        }
+        .menu-btn:hover {
+            transform: translateY(-1px) translateX(2px);
+            background: rgba(255, 255, 255, 0.22);
+            color: #FFFFFF; border-color: rgba(255, 255, 255, 0.45);
+        }
+        .menu-btn.active {
+            background: linear-gradient(135deg, rgba(255,255,255,0.98) 0%, rgba(224,244,255,0.95) 100%);
+            color: #003A70 !important; border-color: #FFFFFF;
+            box-shadow: 0 8px 20px -4px rgba(0, 32, 74, 0.42), inset 0 1px 0 #FFFFFF;
+            font-weight: 800;
+        }
+        .menu-btn.active i { color: #005BAA !important; }
+
+        .card-3d {
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.88), rgba(235, 246, 255, 0.78));
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow:
+                0 16px 34px -14px rgba(0, 74, 143, 0.22),
+                0 4px 12px -4px rgba(0, 136, 232, 0.12),
+                inset 0 1px 0 rgba(255, 255, 255, 0.95);
+            transition: transform 0.26s ease, box-shadow 0.26s ease;
+            position: relative; z-index: 1;
+        }
+        .card-3d:hover { transform: translateY(-2px); }
+
+        .card-bca-hero {
+            background:
+                radial-gradient(circle at 85% 15%, rgba(0, 212, 255, 0.45) 0%, transparent 45%),
+                linear-gradient(135deg, #002E5E 0%, #005BAA 48%, #0095F6 100%);
+            box-shadow:
+                0 20px 40px -12px rgba(0, 74, 143, 0.48),
+                inset 0 1px 0 rgba(255, 255, 255, 0.42);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            backdrop-filter: blur(12px);
+        }
+
+        .admin-subtab { background: rgba(241, 247, 253, 0.88); border: 1px solid #C6DDF5; color: #004A8F; transition: all 0.22s ease; }
+        .admin-subtab.active {
+            background: linear-gradient(135deg, #004A8F 0%, #0088E8 100%);
+            color: #FFFFFF; border-color: #005BAA;
+            box-shadow: 0 6px 14px -4px rgba(0, 91, 170, 0.45);
+        }
+
+        input, select, textarea { background-color: rgba(255,255,255,0.95); border: 1px solid #BBD5F0; color: #0F172A; }
+        input:focus, select:focus, textarea:focus { border-color: #0088E8; box-shadow: 0 0 0 3px rgba(0, 136, 232, 0.16); outline: none; }
+
+        table th, table td { padding: 6px 8px !important; font-size: 10px !important; white-space: nowrap; }
+        table thead tr { background: linear-gradient(90deg, rgba(224,242,254,0.95) 0%, rgba(240,249,255,0.95) 100%); color: #003A70; }
+        table tbody tr:hover { background-color: rgba(0, 136, 232, 0.06); }
+
+        @media (max-width: 640px) {
+            body { font-size: 10.5px; }
+            table th, table td { padding: 5px 6px !important; font-size: 9px !important; }
+            .menu-btn { border-radius: 9999px; padding: 5px 10px !important; font-size: 9.5px !important; }
+        }
+
+        .ad-art-table th, .ad-art-table td { padding: 7px 10px !important; font-size: 11px !important; border: 1px solid #1E293B; white-space: normal; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* PRINT: 100% BLACK, NO COLOR, NARROW A4, LINE-HEIGHT 1, SHRINK TABLES */
+        @page { size: A4 portrait; margin: 6mm; }
+        @media print {
+            * {
+                color: #000000 !important;
+                background: transparent !important;
+                background-image: none !important;
+                box-shadow: none !important;
+                text-shadow: none !important;
+                border-color: #000000 !important;
+                outline: none !important;
+                -webkit-print-color-adjust: economy !important;
+                print-color-adjust: economy !important;
+            }
+            html, body {
+                background: #FFFFFF !important;
+                color: #000000 !important;
+                font-family: 'Times New Roman', Times, serif !important;
+                font-size: 7.5pt !important;
+                line-height: 1 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+            }
+            aside, header, footer, .no-print, .parallax-bg-text, #login-view, #admin-password-modal, #wa-preview-modal {
+                display: none !important;
+            }
+            body.printing-loan-modal #app-view { display: none !important; }
+            body.printing-loan-modal #loan-detail-modal {
+                display: block !important;
+                position: static !important;
+                background: #FFFFFF !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            body.printing-loan-modal #loan-detail-modal .no-print { display: none !important; }
+            #app-view, .flex-1, main { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; border: none !important; }
+            main > section.hidden { display: none !important; }
+            main > section:not(.hidden) { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+            .reveal-item { opacity: 1 !important; transform: none !important; }
+            .card-3d, .card-bca-hero, .rounded-2xl, .rounded-xl { border-radius: 0 !important; padding: 2pt !important; margin-bottom: 3pt !important; border: 0.5pt solid #000000 !important; }
+            .grid { display: block !important; }
+            .grid > div { margin-bottom: 2pt !important; }
+            h2, h3, h4, p, span, div, li { line-height: 1 !important; }
+            table { width: 100% !important; border-collapse: collapse !important; table-layout: fixed !important; margin: 0 !important; }
+            th, td { border: 0.5pt solid #000000 !important; padding: 1.2pt 2.2pt !important; font-size: 6.5pt !important; line-height: 1 !important; white-space: normal !important; overflow-wrap: anywhere !important; word-break: break-word !important; }
+            thead th { font-weight: 700 !important; border-bottom: 1pt solid #000000 !important; }
+            .ad-art-table th, .ad-art-table td { font-size: 7.2pt !important; padding: 2pt 3pt !important; line-height: 1 !important; }
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col selection:bg-sky-200 selection:text-blue-950">
+
+    <div id="parallax-watermark" class="parallax-bg-text no-print">KOPERASI JAMAYA</div>
+
+    <!-- LOGIN MODAL -->
+    <div id="login-view" class="fixed inset-0 bg-gradient-to-br from-[#00254D] via-[#005BAA] to-[#0095F6] z-50 flex items-center justify-center p-4">
+        <div class="bg-white/95 backdrop-blur-xl rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-white/70">
+            <div class="text-center mb-4">
+                <div class="w-12 h-12 bg-gradient-to-tr from-[#003366] via-[#005BAA] to-[#00C2FF] rounded-2xl mx-auto flex items-center justify-center text-white text-lg font-bold shadow-lg mb-2.5">
+                    <i class="fa-solid fa-vault"></i>
+                </div>
+                <h1 class="text-lg sm:text-xl font-black text-[#003A70] tracking-tight">Koperasi Jamaya</h1>
+                <p class="text-slate-500 text-[10.5px] mt-0.5 font-medium">Keuangan Digital</p>
+            </div>
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">Pilih Nama Anggota</label>
+                    <select id="login-member-select" required class="w-full px-3 py-2 rounded-xl text-[11px] font-bold text-slate-800">
+                        <option value="">-- Memuat Daftar Anggota --</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">Password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-[#005BAA]"><i class="fa-solid fa-lock text-[11px]"></i></span>
+                        <input type="password" id="login-pass" required placeholder="Masukkan password" class="w-full pl-8 pr-3 py-2 rounded-xl text-xs font-semibold text-slate-900">
+                    </div>
+                    <p class="text-[9.5px] text-slate-500 mt-1">Default Anggota: <strong class="text-[#005BAA]">12345</strong></p>
+                </div>
+                <div id="login-error" class="hidden text-[10.5px] text-rose-700 bg-rose-50 p-2 rounded-xl font-bold border border-rose-200 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-exclamation"></i><span>Password salah! Periksa kembali.</span>
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-gradient-to-r from-[#003A70] via-[#005BAA] to-[#0088E8] hover:brightness-110 text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-xs mt-1">
+                    <span>Masuk ke Sistem</span><i class="fa-solid fa-arrow-right text-[10px]"></i>
+                </button>
+            </form>
+            <div class="mt-4 pt-3 border-t border-slate-200 text-center text-[9.5px] text-slate-500 font-semibold">PT. Jamaya Plastik Industri Perkasa &copy; 2026</div>
+        </div>
+    </div>
+
+    <!-- MODAL PASSWORD ADMIN -->
+    <div id="admin-password-modal" class="hidden fixed inset-0 bg-[#001F3F]/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xs w-full p-5 shadow-2xl border border-blue-100 space-y-3.5">
+            <div class="text-center">
+                <div class="w-11 h-11 bg-gradient-to-tr from-[#004A8F] to-[#00C2FF] rounded-2xl mx-auto flex items-center justify-center text-white text-base shadow-md mb-2"><i class="fa-solid fa-shield-halved"></i></div>
+                <h3 class="text-sm font-black text-[#003A70]">Akses Panel Admin</h3>
+                <p class="text-[10px] text-slate-500 mt-0.5">Masukkan password khusus admin.</p>
+            </div>
+            <form onsubmit="verifyAdminPassword(event)" class="space-y-2.5">
+                <input type="password" id="admin-pass-input" required placeholder="Password Admin..." class="w-full px-3 py-2 rounded-xl text-xs font-bold text-center tracking-widest">
+                <div id="admin-pass-error" class="hidden text-[10px] text-rose-700 bg-rose-50 p-1.5 rounded-lg font-bold border border-rose-200 text-center">Password salah! Akses ditolak.</div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeAdminPasswordModal()" class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-[11px] font-bold">Batal</button>
+                    <button type="submit" class="flex-1 py-2 bg-gradient-to-r from-[#004A8F] to-[#0088E8] text-white rounded-xl text-[11px] font-bold shadow">Buka Panel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL POPUP DETAIL PINJAMAN -->
+    <div id="loan-detail-modal" class="hidden fixed inset-0 bg-[#001F3F]/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl border border-blue-100 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-blue-100 no-print">
+                <div>
+                    <span class="px-2 py-0.5 bg-blue-50 text-[#005BAA] border border-blue-200 rounded text-[8.5px] font-extrabold uppercase">Popup Rincian Pinjaman</span>
+                    <h3 id="loan-modal-title" class="text-sm sm:text-base font-black text-[#003A70] mt-0.5">DATA LENGKAP PINJAMAN</h3>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="previewActiveLoanWa()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> Kirim WA</button>
+                    <button type="button" onclick="printLoanModal()" class="bg-[#005BAA] hover:bg-[#004A8F] text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-print"></i> Cetak</button>
+                    <button type="button" onclick="closeLoanDetailModal()" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+                </div>
+            </div>
+            <div id="loan-modal-summary" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px]"></div>
+            <div>
+                <h4 class="text-[10.5px] font-black uppercase text-[#003A70] mb-1.5">Tabel Angsuran Masuk</h4>
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse">
+                        <thead><tr><th>No Trx</th><th>Tanggal</th><th>Reff</th><th>Keterangan</th><th class="text-right">Jumlah Bayar</th></tr></thead>
+                        <tbody id="loan-modal-installments-tbody" class="divide-y divide-slate-200 font-semibold"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL POPUP PREVIEW & EDIT WA -->
+    <div id="wa-preview-modal" class="hidden fixed inset-0 bg-[#001F3F]/65 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-4 sm:p-5 shadow-2xl border border-blue-100 space-y-3 max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5 shrink-0">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-sm"><i class="fa-brands fa-whatsapp"></i></div>
+                    <div>
+                        <h3 class="text-xs sm:text-sm font-black text-[#003A70]">Preview &amp; Koreksi Pesan WA Resmi</h3>
+                        <p id="wa-preview-target" class="text-[9.5px] text-slate-500 font-semibold">Tujuan: -</p>
+                    </div>
+                </div>
+                <button onclick="closeWaPreviewModal()" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+            </div>
+            <div class="space-y-1 shrink-0">
+                <label class="block text-[9.5px] font-bold uppercase text-slate-500">Nomor WhatsApp Tujuan</label>
+                <input type="text" id="wa-preview-phone" class="w-full px-3 py-1.5 rounded-xl text-[11px] font-mono font-bold">
+            </div>
+            <div class="space-y-1 shrink-0">
+                <div class="flex items-center justify-between">
+                    <label class="block text-[9.5px] font-bold uppercase text-slate-500">Pratinjau (Tebal / Reguler / Miring)</label>
+                    <button type="button" onclick="toggleWaRawEditor()" id="wa-toggle-edit-btn" class="text-[9.5px] font-bold text-[#005BAA] hover:underline">Edit Teks Mentah</button>
+                </div>
+                <div id="wa-preview-rich" class="p-3.5 rounded-xl border border-blue-100 bg-[#F8FBFF] text-[11px] leading-relaxed text-slate-900 overflow-y-auto max-h-64 space-y-1"></div>
+                <textarea id="wa-preview-text" rows="12" class="hidden w-full p-2.5 rounded-xl text-[10.5px] leading-relaxed font-medium text-slate-800" oninput="syncRichFromRaw()"></textarea>
+            </div>
+            <div class="flex gap-2 pt-1 shrink-0">
+                <button type="button" onclick="closeWaPreviewModal()" class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-[11px] font-bold">Batal</button>
+                <button type="button" onclick="confirmSendWaFromModal()" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[11px] font-bold shadow flex items-center justify-center gap-1.5"><i class="fa-brands fa-whatsapp"></i> Kirim Pesan WA</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="app-view" class="hidden flex-1 flex flex-col lg:flex-row min-h-screen relative z-10">
+        <aside class="w-full lg:w-56 bg-gradient-to-b from-[#002B5B] via-[#005BAA] to-[#0088E8] text-white flex flex-col shrink-0 lg:h-screen lg:sticky lg:top-0 no-print shadow-xl">
+            <div class="px-3.5 py-3 border-b border-white/15 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-8 h-8 bg-white/15 border border-white/30 rounded-xl flex items-center justify-center text-white font-bold shrink-0"><i class="fa-solid fa-building-columns text-xs"></i></div>
+                    <div class="min-w-0">
+                        <h2 class="font-black text-white text-xs tracking-tight leading-tight truncate">Koperasi Jamaya</h2>
+                        <span class="text-[8.5px] text-sky-100 font-semibold uppercase tracking-wider block leading-tight">Keuangan Digital</span>
+                        <div id="digital-clock-sidebar" class="text-[8px] text-cyan-100/95 font-mono leading-tight mt-0.5 truncate">--:--:--</div>
+                    </div>
+                </div>
+                <div class="lg:hidden flex items-center gap-1.5 shrink-0">
+                    <span id="mobile-user-name" class="text-[10px] font-bold text-white truncate max-w-[80px]">User</span>
+                    <button onclick="handleLogout()" title="Keluar" class="w-6 h-6 rounded-lg bg-white/15 hover:bg-rose-500 text-white flex items-center justify-center"><i class="fa-solid fa-power-off text-[9px]"></i></button>
+                </div>
+            </div>
+
+            <div class="p-2 flex-1 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-y-auto no-scrollbar">
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="menu-btn active shrink-0 lg:w-full flex items-center gap-2 px-2.5 py-2 text-[10.5px] font-bold"><i class="fa-solid fa-house w-3.5 text-center"></i><span class="whitespace-nowrap">Dashboard</span></button>
+                <button onclick="switchTab('global-detail')" id="tab-global-detail" class="menu-btn shrink-0 lg:w-full flex items-center gap-2 px-2.5 py-2 text-[10.5px] font-bold"><i class="fa-solid fa-chart-line w-3.5 text-center"></i><span class="whitespace-nowrap">Rincian Global</span></button>
+                <button onclick="switchTab('members')" id="tab-members" class="menu-btn shrink-0 lg:w-full flex items-center gap-2 px-2.5 py-2 text-[10.5px] font-bold"><i class="fa-solid fa-users w-3.5 text-center"></i><span class="whitespace-nowrap">Anggota</span></button>
+                <button onclick="switchTab('transactions')" id="tab-transactions" class="menu-btn shrink-0 lg:w-full flex items-center gap-2 px-2.5 py-2 text-[10.5px] font-bold"><i class="fa-solid fa-right-left w-3.5 text-center"></i><span class="whitespace-nowrap">Transaksi</span></button>
+                <button onclick="switchTab('loans')" id="tab-loans" class="menu-btn shrink-0 lg:w-full flex items-center gap-2 px-2.5 py-2 text-[10.5px] font-bold"><i class="fa-solid fa-hand-holding-dollar w-3.5 text-center"></i><span class="whitespace-nowrap">Pinjaman</span></button>
+                <button onclick="switchTab('member-report')" id="tab-member-report" class="menu-btn shrink-0 lg:w-full flex items-center gap-2 px-2.5 py-2 text-[10.5px] font-bold"><i class="fa-solid fa-id-card w-3.5 text-center"></i><span class="whitespace-nowrap">Lap. Anggota</span></button>
+                <button onclick="switchTab('bank-accounts')" id="tab-bank-accounts" class="menu-btn shrink-0 lg:w-full flex items-center gap-2 px-2.5 py-2 text-[10.5px] font-bold"><i class="fa-solid fa-credit-card w-3.5 text-center"></i><span class="whitespace-nowrap">Rekening</span></button>
+                <button onclick="switchTab('loan-submission')" id="tab-loan-submission" class="menu-btn shrink-0 lg:w-full flex items-center gap-2 px-2.5 py-2 text-[10.5px] font-bold"><i class="fa-brands fa-whatsapp w-3.5 text-center"></i><span class="whitespace-nowrap">Ajukan PJ</span></button>
+                <button onclick="switchTab('reports')" id="tab-reports" class="menu-btn shrink-0 lg:w-full flex items-center gap-2 px-2.5 py-2 text-[10.5px] font-bold"><i class="fa-solid fa-file-invoice-dollar w-3.5 text-center"></i><span class="whitespace-nowrap">Rekap Kas</span></button>
+                <button onclick="switchTab('ad-art')" id="tab-ad-art" class="menu-btn shrink-0 lg:w-full flex items-center gap-2 px-2.5 py-2 text-[10.5px] font-bold"><i class="fa-solid fa-scale-balanced w-3.5 text-center"></i><span class="whitespace-nowrap">AD &amp; ART</span></button>
+                <div class="lg:pt-2 lg:mt-1 lg:border-t lg:border-white/15 shrink-0">
+                    <button onclick="requestAdminAccess()" id="tab-admin-panel" class="menu-btn shrink-0 lg:w-full flex items-center gap-2 px-2.5 py-2 text-[10.5px] font-bold bg-emerald-500/25 border-emerald-300/40">
+                        <i class="fa-solid fa-shield-halved w-3.5 text-center text-emerald-200"></i><span class="whitespace-nowrap">Admin</span>
+                        <i id="admin-lock-icon" class="fa-solid fa-lock text-[8.5px] ml-auto text-emerald-200"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-3 border-t border-white/15 hidden lg:flex items-center justify-between bg-[#00254D]/50">
+                <div class="overflow-hidden">
+                    <div id="logged-user-name" class="text-[11px] font-bold text-white truncate">User</div>
+                    <div id="logged-user-role" class="text-[9px] text-sky-200 font-semibold truncate">Anggota</div>
+                </div>
+                <button onclick="handleLogout()" title="Keluar" class="w-7 h-7 rounded-lg bg-white/15 hover:bg-rose-500 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-power-off text-[10px]"></i></button>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col min-w-0">
+            <header class="bg-white/85 backdrop-blur-xl border-b border-white/80 sticky top-0 z-20 flex flex-col shadow-sm no-print">
+                <div class="bg-gradient-to-r from-[#003366] via-[#005BAA] to-[#0095F6] text-white text-[9.5px] font-bold py-1 px-3 flex items-center justify-between gap-2">
+                    <div class="flex items-center min-w-0">
+                        <span class="bg-white/20 text-white px-1.5 py-0.5 rounded text-[8.5px] uppercase mr-2 shrink-0">Periode Aktif</span>
+                        <span id="active-period-badge" class="truncate font-extrabold text-cyan-100">-</span>
+                    </div>
+                    <span id="digital-clock-header" class="font-mono text-[9px] text-white shrink-0">--:--:--</span>
+                </div>
+                <div class="px-3.5 sm:px-5 h-11 flex items-center justify-between">
+                    <div class="parallax-text" data-speed="0.04">
+                        <h1 id="page-title" class="text-xs sm:text-sm font-black text-[#003A70] leading-tight">Dashboard</h1>
+                        <p id="page-subtitle" class="text-[9.5px] text-slate-500 hidden sm:block">Ringkasan profil pribadi, saldo global, dan transaksi terbaru.</p>
+                    </div>
+                </div>
+            </header>
+
+            <main class="p-2.5 sm:p-4 lg:p-5 space-y-4 flex-1">
+
+                <!-- 1. DASHBOARD -->
+                <section id="view-dashboard" class="space-y-4 tab-content-active">
+                    <div id="member-alert-box" class="hidden reveal-item bg-rose-50/90 border border-rose-200 p-3.5 rounded-2xl shadow-sm flex items-start gap-2.5 text-rose-900">
+                        <div class="w-8 h-8 bg-rose-600 text-white rounded-xl flex items-center justify-center shrink-0 text-sm"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <div class="space-y-1 flex-1">
+                            <h4 class="font-extrabold text-rose-900 text-[11px]">Perhatian: Kekurangan Simpanan Wajib</h4>
+                            <p id="member-alert-message" class="text-[10px] text-rose-800 font-semibold leading-relaxed"></p>
+                            <button onclick="switchTab('bank-accounts')" class="no-print mt-1 px-2.5 py-1 bg-rose-600 text-white rounded-lg text-[10px] font-bold"><i class="fa-solid fa-credit-card"></i> Rekening Pembayaran</button>
+                        </div>
+                    </div>
+
+                    <div class="card-3d reveal-item rounded-2xl p-3.5 sm:p-5 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-blue-100 pb-2.5">
+                            <div>
+                                <span class="px-2 py-0.5 bg-blue-50 text-[#005BAA] border border-blue-200 rounded text-[8.5px] font-extrabold uppercase">Profil Peserta</span>
+                                <h3 id="dash-profile-name" class="text-sm sm:text-base font-black text-[#003A70] mt-0.5">Nama Peserta</h3>
+                                <p id="dash-profile-meta" class="text-[10px] text-slate-500 font-semibold">Jabatan / Bagian</p>
+                            </div>
+                            <span id="dash-profile-status-badge" class="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[9.5px] font-extrabold uppercase w-max">Aktif</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <div class="bg-white/75 p-2.5 rounded-xl border border-blue-100"><span class="text-[8.5px] font-bold text-slate-500 uppercase block">Tgl Gabung</span><p id="dash-profile-tgl-gabung" class="text-[11px] font-black text-slate-900 mt-0.5">-</p></div>
+                            <div class="bg-white/75 p-2.5 rounded-xl border border-blue-100"><span class="text-[8.5px] font-bold text-slate-500 uppercase block">Bulan Aktif</span><p id="dash-profile-bulan-aktif" class="text-[11px] font-black text-[#005BAA] mt-0.5">-</p></div>
+                            <div class="bg-white/75 p-2.5 rounded-xl border border-blue-100 col-span-2 sm:col-span-1"><span class="text-[8.5px] font-bold text-slate-500 uppercase block">No Rekening</span><p id="dash-profile-norek" class="text-[11px] font-black font-mono text-slate-900 mt-0.5">-</p></div>
+                        </div>
+                        <div class="card-bca-hero text-white rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                            <div class="flex items-center justify-between border-b border-white/20 pb-1.5">
+                                <span class="text-[9.5px] font-extrabold uppercase tracking-wider text-sky-100">Saldo &amp; Keuangan Pribadi</span>
+                                <span class="text-[8.5px] text-sky-100/80">Realtime</span>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-center sm:text-left">
+                                <div class="bg-white/10 p-2 rounded-xl border border-white/15"><span class="text-[8.5px] font-bold text-sky-100 uppercase block">Wajib</span><h4 id="dash-fin-wajib" class="text-[11px] font-black mt-0.5">Rp 0</h4></div>
+                                <div class="bg-white/10 p-2 rounded-xl border border-white/15"><span class="text-[8.5px] font-bold text-sky-100 uppercase block">Tabungan</span><h4 id="dash-fin-tabungan" class="text-[11px] font-black mt-0.5">Rp 0</h4></div>
+                                <div class="bg-white/10 p-2 rounded-xl border border-white/15"><span class="text-[8.5px] font-bold text-amber-200 uppercase block">Kasbon</span><h4 id="dash-fin-kasbon" class="text-[11px] font-black mt-0.5">Rp 0</h4></div>
+                                <div class="bg-white/10 p-2 rounded-xl border border-white/15"><span class="text-[8.5px] font-bold text-cyan-200 uppercase block">Simp. Bersih</span><h4 id="dash-fin-simpanan-bersih" class="text-[11px] font-black text-cyan-100 mt-0.5">Rp 0</h4></div>
+                                <div class="bg-white/10 p-2 rounded-xl border border-white/15"><span class="text-[8.5px] font-bold text-emerald-200 uppercase block">Kasbon Bersih</span><h4 id="dash-fin-kasbon-bersih" class="text-[11px] font-black text-emerald-100 mt-0.5">Rp 0</h4></div>
+                                <div class="bg-white/10 p-2 rounded-xl border border-white/15"><span class="text-[8.5px] font-bold text-rose-200 uppercase block">PJ Bersih</span><h4 id="dash-fin-pinjaman-bersih" class="text-[11px] font-black text-rose-100 mt-0.5">Rp 0</h4></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-bca-hero reveal-item p-4 sm:p-5 rounded-2xl text-white space-y-3">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+                            <div>
+                                <span class="px-2 py-0.5 bg-white/15 text-sky-100 rounded text-[9px] font-extrabold uppercase">Ringkasan Global</span>
+                                <h3 class="text-[9.5px] uppercase tracking-wider text-sky-200 font-bold mt-1.5">SALDO GLOBAL KOPERASI</h3>
+                                <h2 id="dash-saldo-global" class="text-xl sm:text-3xl font-black text-white mt-0.5 tracking-tight">Rp 0</h2>
+                            </div>
+                            <div class="bg-white/10 p-2.5 rounded-xl border border-white/15 w-full sm:w-auto text-left sm:text-right text-[10px] space-y-0.5">
+                                <p class="text-sky-100">Anggota: <strong id="dash-active-count" class="text-white">0</strong></p>
+                                <p class="text-sky-100">Transaksi: <strong id="dash-trx-count" class="text-white">0</strong></p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-white/15">
+                            <div class="bg-white/10 p-2.5 rounded-xl"><span class="text-[8.5px] font-bold uppercase text-sky-200">Saldo Rek</span><h4 id="dash-saldo-rek" class="text-xs sm:text-sm font-black mt-0.5">Rp 0</h4></div>
+                            <div class="bg-white/10 p-2.5 rounded-xl"><span class="text-[8.5px] font-bold uppercase text-cyan-200">Saldo Cash</span><h4 id="dash-saldo-cash" class="text-xs sm:text-sm font-black mt-0.5">Rp 0</h4></div>
+                            <div class="bg-white/10 p-2.5 rounded-xl"><span class="text-[8.5px] font-bold uppercase text-emerald-200">Total Masuk</span><h4 id="dash-total-in" class="text-[11px] sm:text-xs font-black mt-0.5 truncate">Rp 0</h4></div>
+                            <div class="bg-white/10 p-2.5 rounded-xl"><span class="text-[8.5px] font-bold uppercase text-rose-200">Total Keluar</span><h4 id="dash-total-out" class="text-[11px] sm:text-xs font-black mt-0.5 truncate">Rp 0</h4></div>
+                        </div>
+                    </div>
+
+                    <div class="card-3d reveal-item rounded-2xl overflow-hidden">
+                        <div class="p-3 border-b border-blue-100 flex items-center justify-between gap-2">
+                            <div>
+                                <h3 class="font-bold text-[#003A70] text-xs">15 Aktivitas Transaksi Terbaru</h3>
+                                <p class="text-[9.5px] text-slate-500">Urutan No Trx / tanggal terbaru di atas</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 no-print">
+                                <button onclick="previewPageWa('dashboard')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-1 rounded-lg text-[9.5px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WA</button>
+                                <button onclick="window.print()" class="bg-[#005BAA] hover:bg-[#004A8F] text-white px-2 py-1 rounded-lg text-[9.5px] font-bold flex items-center gap-1"><i class="fa-solid fa-print"></i> Cetak</button>
+                                <button onclick="switchTab('transactions')" class="text-[10px] font-bold text-[#005BAA] hover:underline">Semua &rarr;</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead><tr><th>No Trx</th><th>Tanggal</th><th>Nama Anggota</th><th>Jenis</th><th class="text-right">Masuk</th><th class="text-right">Keluar</th></tr></thead>
+                                <tbody id="recent-trx-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. RINCIAN GLOBAL -->
+                <section id="view-global-detail" class="hidden space-y-4 tab-content-active">
+                    <div class="card-bca-hero reveal-item rounded-2xl p-4 sm:p-5 text-white space-y-3">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <div>
+                                <span class="px-2 py-0.5 bg-white/15 rounded text-[9px] font-extrabold uppercase">Analisis Keuangan Presisi</span>
+                                <h3 class="text-sm sm:text-lg font-black mt-1">Rincian Data Global Koperasi</h3>
+                            </div>
+                            <div class="flex items-center gap-1.5 no-print">
+                                <button onclick="previewPageWa('global-detail')" class="bg-emerald-500 hover:bg-emerald-400 text-white px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WA</button>
+                                <button onclick="window.print()" class="bg-white text-[#004A8F] hover:bg-sky-50 px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold flex items-center gap-1"><i class="fa-solid fa-print"></i> Cetak</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-white/15">
+                            <div class="bg-white/10 p-2.5 rounded-xl"><span class="text-[8.5px] uppercase text-sky-200 font-bold">Total Kas Global</span><h4 id="gd-saldo-global" class="text-xs sm:text-base font-black mt-0.5">Rp 0</h4></div>
+                            <div class="bg-white/10 p-2.5 rounded-xl"><span class="text-[8.5px] uppercase text-emerald-200 font-bold">Total Dana Masuk</span><h4 id="gd-total-in" class="text-xs sm:text-base font-black mt-0.5">Rp 0</h4></div>
+                            <div class="bg-white/10 p-2.5 rounded-xl"><span class="text-[8.5px] uppercase text-rose-200 font-bold">Total Dana Keluar</span><h4 id="gd-total-out" class="text-xs sm:text-base font-black mt-0.5">Rp 0</h4></div>
+                            <div class="bg-white/10 p-2.5 rounded-xl"><span class="text-[8.5px] uppercase text-amber-200 font-bold">Total Piutang Aktif</span><h4 id="gd-total-piutang" class="text-xs sm:text-base font-black mt-0.5">Rp 0</h4></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="card-3d reveal-item rounded-2xl p-3.5 space-y-2"><h4 class="text-[10.5px] font-black uppercase text-[#003A70] border-b border-blue-100 pb-1.5">Posisi Simpanan</h4><div class="space-y-1.5 text-[10.5px]" id="gd-simpanan-list"></div></div>
+                        <div class="card-3d reveal-item rounded-2xl p-3.5 space-y-2"><h4 class="text-[10.5px] font-black uppercase text-[#003A70] border-b border-blue-100 pb-1.5">Posisi Pinjaman &amp; Kasbon</h4><div class="space-y-1.5 text-[10.5px]" id="gd-pinjaman-list"></div></div>
+                        <div class="card-3d reveal-item rounded-2xl p-3.5 space-y-2"><h4 class="text-[10.5px] font-black uppercase text-[#003A70] border-b border-blue-100 pb-1.5">Posisi Kas &amp; Anggota</h4><div class="space-y-1.5 text-[10.5px]" id="gd-kas-list"></div></div>
+                    </div>
+                    <div class="card-3d reveal-item rounded-2xl overflow-hidden">
+                        <div class="p-3 border-b border-blue-100"><h4 class="text-xs font-black text-[#003A70]">Tabel Sistematis Kode Transaksi Global</h4></div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead><tr><th>Kode</th><th>Uraian Komponen</th><th class="text-center">Jml Trx</th><th class="text-right">Total Masuk</th><th class="text-right">Total Keluar</th><th class="text-right">Saldo Bersih</th></tr></thead>
+                                <tbody id="gd-components-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. MEMBERS -->
+                <section id="view-members" class="hidden space-y-4 tab-content-active">
+                    <div class="card-3d reveal-item rounded-2xl overflow-hidden">
+                        <div class="p-3 border-b border-blue-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 no-print">
+                            <div><h3 class="font-bold text-[#003A70] text-xs">Daftar Anggota &amp; Evaluasi Wajib</h3></div>
+                            <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                                <input type="text" id="member-search" onkeyup="filterMembers()" placeholder="Cari nama / NIK..." class="w-full sm:w-44 px-2.5 py-1.5 rounded-xl text-[10.5px] font-semibold">
+                                <button onclick="previewPageWa('members')" class="bg-emerald-600 text-white px-2 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 shrink-0"><i class="fa-brands fa-whatsapp"></i> WA</button>
+                                <button onclick="window.print()" class="bg-[#005BAA] text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 shrink-0"><i class="fa-solid fa-print"></i> Cetak</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead><tr><th>No</th><th>Nama Lengkap</th><th>Jabatan</th><th>Tgl Gabung</th><th class="text-center">Bln Aktif</th><th class="text-right">Wajib</th><th class="text-right">Kurang Wajib</th><th>Tgl Keluar</th><th class="text-center">Status</th><th class="text-center no-print">Aksi</th></tr></thead>
+                                <tbody id="members-balance-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. TRANSACTIONS -->
+                <section id="view-transactions" class="hidden space-y-4 tab-content-active">
+                    <div class="card-3d reveal-item rounded-2xl overflow-hidden">
+                        <div class="p-3 border-b border-blue-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 no-print">
+                            <div><h3 class="font-bold text-[#003A70] text-xs">Riwayat Transaksi Lengkap</h3></div>
+                            <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                                <input type="text" id="trx-search" onkeyup="filterTransactions()" placeholder="Cari transaksi..." class="w-full sm:w-44 px-2.5 py-1.5 rounded-xl text-[10.5px] font-semibold">
+                                <button onclick="previewPageWa('transactions')" class="bg-emerald-600 text-white px-2 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 shrink-0"><i class="fa-brands fa-whatsapp"></i> WA</button>
+                                <button onclick="window.print()" class="bg-[#005BAA] text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 shrink-0"><i class="fa-solid fa-print"></i> Cetak</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead><tr><th>No Trx</th><th>Tanggal</th><th>Nama</th><th>Simpanan</th><th class="text-right">Masuk</th><th class="text-right">Keluar</th><th class="text-center">Jenis</th><th class="text-right">Saldo Global</th><th class="text-right">Saldo Rek</th><th class="text-right">Saldo Cash</th></tr></thead>
+                                <tbody id="transactions-full-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. LOANS -->
+                <section id="view-loans" class="hidden space-y-4 tab-content-active">
+                    <div class="card-3d reveal-item rounded-2xl overflow-hidden">
+                        <div class="p-3 border-b border-blue-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 no-print">
+                            <div><h3 class="font-bold text-[#003A70] text-xs">Daftar Pinjaman Anggota</h3></div>
+                            <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                                <input type="text" id="loan-search" onkeyup="filterLoans()" placeholder="Cari peminjam..." class="w-full sm:w-44 px-2.5 py-1.5 rounded-xl text-[10.5px] font-semibold">
+                                <button onclick="previewPageWa('loans')" class="bg-emerald-600 text-white px-2 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 shrink-0"><i class="fa-brands fa-whatsapp"></i> WA</button>
+                                <button onclick="window.print()" class="bg-[#005BAA] text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 shrink-0"><i class="fa-solid fa-print"></i> Cetak</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead><tr><th>No PJ</th><th>Tgl Pinjam</th><th>Nama</th><th class="text-right">Pinjam</th><th class="text-right">Angsuran</th><th class="text-right">Sisa</th><th class="text-center">Tenor</th><th class="text-center no-print">Detail</th></tr></thead>
+                                <tbody id="loans-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. MEMBER REPORT -->
+                <section id="view-member-report" class="hidden space-y-4 tab-content-active">
+                    <div class="card-3d reveal-item rounded-2xl p-3.5 sm:p-5 space-y-4">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 no-print border-b border-blue-100 pb-3">
+                            <div><h3 class="font-black text-[#003A70] text-sm">Laporan Per Anggota</h3></div>
+                            <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                                <select id="member-selector" onchange="renderMemberDetail()" class="w-full sm:w-52 px-2.5 py-1.5 rounded-xl text-[10.5px] font-bold"></select>
+                                <button onclick="previewMemberReportWa()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 shrink-0"><i class="fa-brands fa-whatsapp"></i> Kirim WA</button>
+                                <button onclick="window.print()" class="bg-[#005BAA] text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold shrink-0"><i class="fa-solid fa-print"></i> Cetak</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                            <div class="bg-white/80 border border-blue-100 p-3.5 rounded-2xl space-y-1.5 text-[10.5px]">
+                                <span class="px-2 py-0.5 bg-blue-100 text-[#005BAA] rounded text-[8.5px] font-extrabold uppercase">Identitas</span>
+                                <h4 id="rep-name" class="text-sm font-black text-[#003A70]">-</h4>
+                                <p id="rep-meta" class="text-[10px] text-slate-500 font-semibold">-</p>
+                                <div class="pt-1.5 border-t border-blue-100 space-y-0.5">
+                                    <div class="flex justify-between"><span>No. Reg:</span><strong id="rep-reg">-</strong></div>
+                                    <div class="flex justify-between"><span>NIK:</span><strong id="rep-nik" class="font-mono">-</strong></div>
+                                    <div class="flex justify-between"><span>Tgl Gabung:</span><strong id="rep-tgl">-</strong></div>
+                                    <div class="flex justify-between"><span>No Rek:</span><strong id="rep-rek" class="font-mono text-[#005BAA]">-</strong></div>
+                                </div>
+                            </div>
+                            <div class="lg:col-span-2 card-bca-hero text-white p-4 rounded-2xl flex flex-col justify-between space-y-2.5">
+                                <div><span class="text-[9px] font-extrabold uppercase text-sky-200">Sisa Saldo Pribadi Netto</span><h2 id="rep-net-balance" class="text-xl sm:text-2xl font-black font-mono mt-0.5">Rp 0</h2></div>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                    <div class="bg-white/10 p-2 rounded-xl"><span class="text-[8.5px] text-sky-100 uppercase block">Wajib</span><h4 id="rep-box-wajib" class="text-[11px] font-black mt-0.5">Rp 0</h4></div>
+                                    <div class="bg-white/10 p-2 rounded-xl"><span class="text-[8.5px] text-sky-100 uppercase block">Tabungan</span><h4 id="rep-box-tabungan" class="text-[11px] font-black mt-0.5">Rp 0</h4></div>
+                                    <div class="bg-white/10 p-2 rounded-xl"><span class="text-[8.5px] text-rose-200 uppercase block">Pinjaman</span><h4 id="rep-box-pinjaman" class="text-[11px] font-black mt-0.5">Rp 0</h4></div>
+                                    <div class="bg-white/10 p-2 rounded-xl"><span class="text-[8.5px] text-amber-200 uppercase block">Kasbon</span><h4 id="rep-box-kasbon" class="text-[11px] font-black mt-0.5">Rp 0</h4></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto border border-blue-100 rounded-xl">
+                            <table class="w-full text-left border-collapse">
+                                <thead><tr><th>No Trx</th><th>Tanggal</th><th class="text-center">Reff</th><th>Jenis</th><th>Keterangan</th><th class="text-right">Masuk</th><th class="text-right">Keluar</th><th class="text-right">Saldo Net</th></tr></thead>
+                                <tbody id="member-trx-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. REKENING -->
+                <section id="view-bank-accounts" class="hidden space-y-4 tab-content-active">
+                    <div class="card-3d reveal-item rounded-2xl p-4 sm:p-6 space-y-4 max-w-md mx-auto">
+                        <div class="text-center space-y-1">
+                            <div class="w-12 h-12 bg-gradient-to-tr from-[#003A70] to-[#00C2FF] text-white rounded-2xl mx-auto flex items-center justify-center text-lg shadow-md"><i class="fa-solid fa-credit-card"></i></div>
+                            <h3 class="text-sm font-black text-[#003A70]">Rekening Resmi Koperasi</h3>
+                        </div>
+                        <div class="card-bca-hero rounded-2xl p-4 text-white space-y-2.5">
+                            <div class="flex items-center justify-between border-b border-white/20 pb-1.5">
+                                <span class="text-[10px] uppercase font-extrabold text-sky-100">Bank Central Asia (BCA)</span>
+                                <span class="px-1.5 py-0.5 bg-white/20 text-[8.5px] font-bold rounded">Utama</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div><p class="text-[9px] text-sky-200 uppercase font-bold">Nomor Rekening</p><p id="bca-account-number" class="text-xl sm:text-2xl font-black font-mono tracking-wider">8881103281</p></div>
+                                <button onclick="copyRekeningNumber()" class="no-print px-3 py-1.5 bg-white text-[#004A8F] rounded-xl text-[10.5px] font-extrabold flex items-center gap-1 shrink-0"><i class="fa-regular fa-copy"></i> <span id="copy-btn-text">Salin</span></button>
+                            </div>
+                            <div class="pt-1.5 flex items-center justify-between border-t border-white/20 text-[11px]"><span class="text-sky-200 font-semibold">Atas Nama:</span><strong class="text-white">Adi Muhtar</strong></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 8. AJUKAN PJ -->
+                <section id="view-loan-submission" class="hidden space-y-4 tab-content-active">
+                    <div class="card-3d reveal-item rounded-2xl p-4 sm:p-6 space-y-4 max-w-md mx-auto">
+                        <div class="text-center space-y-1">
+                            <div class="w-12 h-12 bg-gradient-to-tr from-emerald-500 to-teal-500 text-white rounded-2xl mx-auto flex items-center justify-center text-lg shadow-md"><i class="fa-brands fa-whatsapp"></i></div>
+                            <h3 class="text-sm font-black text-[#003A70]">Pengajuan Pinjaman (WA)</h3>
+                        </div>
+                        <form onsubmit="sendLoanWhatsApp(event)" class="space-y-3">
+                            <div><label class="block text-[9.5px] font-bold uppercase text-slate-600 mb-0.5">Nama Peminjam</label><input type="text" id="wa-name" required class="w-full px-3 py-2 rounded-xl text-[11px] font-bold"></div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div><label class="block text-[9.5px] font-bold uppercase text-slate-600 mb-0.5">Tanggal</label><input type="date" id="wa-date" required class="w-full px-3 py-2 rounded-xl text-[11px] font-bold"></div>
+                                <div><label class="block text-[9.5px] font-bold uppercase text-slate-600 mb-0.5">Nominal (Rp)</label><input type="number" id="wa-amount" required placeholder="3000000" class="w-full px-3 py-2 rounded-xl text-[11px] font-bold"></div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div><label class="block text-[9.5px] font-bold uppercase text-slate-600 mb-0.5">Tenor</label><select id="wa-tenor" required class="w-full px-3 py-2 rounded-xl text-[11px] font-bold"><option value="1 Bulan">1 Bulan</option><option value="3 Bulan">3 Bulan</option><option value="6 Bulan" selected>6 Bulan</option><option value="12 Bulan">12 Bulan</option></select></div>
+                                <div><label class="block text-[9.5px] font-bold uppercase text-slate-600 mb-0.5">No Rek &amp; Bank</label><input type="text" id="wa-rek" required placeholder="BCA 319..." class="w-full px-3 py-2 rounded-xl text-[11px] font-bold"></div>
+                            </div>
+                            <div><label class="block text-[9.5px] font-bold uppercase text-slate-600 mb-0.5">Keperluan</label><textarea id="wa-purpose" rows="2" required class="w-full px-3 py-2 rounded-xl text-[11px] font-bold"></textarea></div>
+                            <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow flex items-center justify-center gap-1.5 text-[11px]"><i class="fa-brands fa-whatsapp"></i> Preview &amp; Kirim Pengajuan</button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- 9. REKAP KAS -->
+                <section id="view-reports" class="hidden space-y-4 tab-content-active">
+                    <div class="card-3d reveal-item rounded-2xl p-4 sm:p-5 space-y-4">
+                        <div class="flex items-center justify-between pb-3 border-b border-blue-100 no-print">
+                            <h3 class="font-extrabold text-[#003A70] text-xs sm:text-sm">Rekap Saldo Keuangan &amp; Kas</h3>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="previewPageWa('reports')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WA</button>
+                                <button onclick="window.print()" class="bg-[#005BAA] text-white px-2.5 py-1 rounded-lg text-[10px] font-bold"><i class="fa-solid fa-print"></i> Cetak</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                            <div class="bg-white/80 p-3 rounded-xl border border-blue-100"><span class="text-[9px] font-bold text-slate-500 uppercase">Total Masuk</span><h4 id="report-total-in" class="text-sm font-black text-[#005BAA] mt-0.5">Rp 0</h4></div>
+                            <div class="bg-rose-50/80 p-3 rounded-xl border border-rose-100"><span class="text-[9px] font-bold text-rose-500 uppercase">Total Keluar</span><h4 id="report-total-out" class="text-sm font-black text-rose-600 mt-0.5">Rp 0</h4></div>
+                            <div class="bg-emerald-50/80 p-3 rounded-xl border border-emerald-100"><span class="text-[9px] font-bold text-emerald-600 uppercase">Selisih Net</span><h4 id="report-net-cash" class="text-sm font-black text-emerald-700 mt-0.5">Rp 0</h4></div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                            <div class="bg-blue-50/80 p-3 rounded-xl border border-blue-200"><span class="text-[9px] font-bold text-[#005BAA] uppercase">Saldo Global</span><h4 id="report-saldo-global" class="text-xs sm:text-sm font-black text-[#003A70] mt-0.5">Rp 0</h4></div>
+                            <div class="bg-sky-50/80 p-3 rounded-xl border border-sky-200"><span class="text-[9px] font-bold text-sky-700 uppercase">Saldo Rekening</span><h4 id="report-saldo-rek" class="text-xs sm:text-sm font-black text-sky-900 mt-0.5">Rp 0</h4></div>
+                            <div class="bg-cyan-50/80 p-3 rounded-xl border border-cyan-200"><span class="text-[9px] font-bold text-cyan-700 uppercase">Saldo Cash</span><h4 id="report-saldo-cash" class="text-xs sm:text-sm font-black text-cyan-900 mt-0.5">Rp 0</h4></div>
+                        </div>
+                        <div id="breakdown-selisih-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[10.5px]"></div>
+                    </div>
+                </section>
+
+                <!-- 10. AD & ART LENGKAP (TANPA RINGKASAN) -->
+                <section id="view-ad-art" class="hidden space-y-4 tab-content-active">
+                    <div class="bg-white/95 text-slate-900 rounded-2xl p-4 sm:p-8 shadow-lg max-w-4xl mx-auto border border-blue-100 font-formal leading-relaxed">
+                        <div class="flex justify-end gap-1.5 mb-4 pb-2 border-b border-slate-200 no-print font-sans">
+                            <button onclick="previewPageWa('ad-art')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-[10.5px] font-bold"><i class="fa-brands fa-whatsapp"></i> WA</button>
+                            <button onclick="window.print()" class="bg-[#005BAA] text-white px-3 py-1.5 rounded-lg text-[10.5px] font-bold"><i class="fa-solid fa-print"></i> Cetak AD &amp; ART</button>
+                        </div>
+                        <div class="text-center border-b-2 border-slate-900 pb-4 mb-5 space-y-1">
+                            <h2 class="text-sm sm:text-lg font-black uppercase tracking-wide text-slate-950">ANGGARAN DASAR DAN ANGGARAN RUMAH TANGGA<br>KOPERASI JAMAYA</h2>
+                            <p class="text-[11px] sm:text-xs font-bold uppercase text-slate-800">PT. JAMAYA PLASTIK INDUSTRI PERKASA — Tangerang</p>
+                        </div>
+                        <div class="space-y-4 text-[11px] sm:text-[12.5px] text-slate-900 text-justify">
+                            <div>
+                                <h4 class="font-bold uppercase border-b border-slate-300 pb-0.5 mb-1">BAB I — NAMA, TEMPAT KEDUDUKAN, DAN ASAS (Pasal 1–3)</h4>
+                                <p><strong>Pasal 1:</strong> Organisasi ini bernama Koperasi Jamaya yang berkedudukan di lingkungan PT. Jamaya Plastik Industri Perkasa, Kabupaten Tangerang, Provinsi Banten.</p>
+                                <p><strong>Pasal 2:</strong> Koperasi Jamaya berlandaskan Pancasila dan Undang-Undang Dasar Negara Republik Indonesia Tahun 1945 serta berasaskan kekeluargaan dan gotong royong.</p>
+                                <p><strong>Pasal 3:</strong> Koperasi Jamaya bertujuan meningkatkan kesejahteraan ekonomi anggota melalui pengelolaan simpanan, kasbon, pinjaman, dan pembagian Sisa Hasil Usaha (SHU) secara terbuka, tertib, dan transparan.</p>
+                            </div>
+                            <div>
+                                <h4 class="font-bold uppercase border-b border-slate-300 pb-0.5 mb-1">BAB II — KEANGGOTAAN, HAK, DAN KEWAJIBAN (Pasal 4–7)</h4>
+                                <p><strong>Pasal 4:</strong> Keanggotaan Koperasi Jamaya bersifat sukarela dan terbuka bagi karyawan PT. Jamaya Plastik Industri Perkasa dengan kuota anggota aktif di bawah 25 orang.</p>
+                                <p><strong>Pasal 5:</strong> Setiap anggota berhak mendapatkan fasilitas kasbon, pinjaman sesuai ketentuan, pembagian SHU tahunan, serta akses laporan keuangan koperasi.</p>
+                                <p><strong>Pasal 6:</strong> Setiap anggota wajib membayar Simpanan Wajib tepat waktu, mematuhi keputusan pengurus, serta menjaga nama baik dan kelancaran kas koperasi.</p>
+                                <p><strong>Pasal 7:</strong> Keanggotaan berakhir karena meninggal dunia, mutasi/keluar dari perusahaan, pengunduran diri tertulis, atau pelanggaran berat atas AD &amp; ART.</p>
+                            </div>
+                            <div>
+                                <h4 class="font-bold uppercase border-b border-slate-300 pb-0.5 mb-1">BAB III — SUSUNAN PENGURUS DAN PENGAWAS (Pasal 8–9)</h4>
+                                <p><strong>Pasal 8:</strong> Struktur pengurus dan pengawas ditetapkan sebagai berikut: Pengawas: <strong>A. Syamsul Falah</strong>; Ketua: <strong>Supandi</strong>; Bendahara: <strong>Adi Muhtar</strong>.</p>
+                                <p><strong>Pasal 9:</strong> Jabatan pengurus dan pengawas bersifat tetap tanpa pembatasan periodisasi selama yang bersangkutan masih aktif bekerja dan menjalankan amanah dengan baik.</p>
+                            </div>
+                            <div>
+                                <h4 class="font-bold uppercase border-b border-slate-300 pb-0.5 mb-1">BAB IV — PERMODALAN DAN ADMINISTRASI (Pasal 10–13)</h4>
+                                <p><strong>Pasal 10:</strong> Modal Koperasi Jamaya bersumber dari Simpanan Wajib anggota, Tabungan Sukarela anggota, jasa administrasi pinjaman, dan dana cadangan.</p>
+                                <p><strong>Pasal 11:</strong> Dana koperasi disimpan pada rekening resmi Bank Central Asia (BCA) serta kas tunai terkendali yang dicatat berurutan pada buku kas/sistem.</p>
+                                <p><strong>Pasal 12:</strong> Seluruh koordinasi, konfirmasi transfer, dan pemberitahuan tagihan dilakukan melalui grup/jalur resmi WhatsApp dan pos bersama.</p>
+                                <p><strong>Pasal 13:</strong> Setiap mutasi wajib menyertakan tanggal, kode transaksi, referensi, dan bukti transfer yang sah untuk keperluan rekonsiliasi bulanan.</p>
+                            </div>
+                            <div>
+                                <h4 class="font-bold uppercase border-b border-slate-300 pb-0.5 mb-1">BAB V — SIMPANAN WAJIB DAN TABUNGAN SUKARELA (Pasal 14–16)</h4>
+                                <p><strong>Pasal 14:</strong> Simpanan Wajib ditetapkan sebesar <strong>Rp 150.000 per bulan</strong> per anggota aktif. Periode tagihan mengikuti aturan cut-off tanggal 16 (tanggal 16 ke atas masuk periode bulan berikutnya).</p>
+                                <p><strong>Pasal 15:</strong> Tabungan Sukarela dapat disetorkan atau ditarik sesuai ketentuan kas yang tersedia dengan pencatatan terpisah dari Simpanan Wajib.</p>
+                                <p><strong>Pasal 16:</strong> Poin SHU atas Tabungan Sukarela gugur apabila saldo ditarik sebelum tutup tahun buku berjalan.</p>
+                            </div>
+                            <div>
+                                <h4 class="font-bold uppercase border-b border-slate-300 pb-0.5 mb-1">BAB VI — KASBON DAN PINJAMAN ANGGOTA (Pasal 17–19)</h4>
+                                <p><strong>Pasal 17:</strong> Fasilitas kasbon dibuka mulai tanggal 10 setiap bulan dan wajib dilunasi paling lambat pada akhir bulan berjalan (atau pemotongan gaji/kesepakatan).</p>
+                                <p><strong>Pasal 18:</strong> Pinjaman anggota dikenakan jasa administrasi sebesar <strong>0,5% per bulan</strong> (setara 6% per tahun) dari pokok pinjaman sesuai tenor yang disepakati.</p>
+                                <p><strong>Pasal 19:</strong> Anggota yang masih memiliki tunggakan wajib atau tunggakan kasbon dapat dikenakan penyesuaian plafon atau prioritas pelunasan sebelum pengajuan pinjaman baru.</p>
+                            </div>
+                            <div>
+                                <h4 class="font-bold uppercase border-b border-slate-300 pb-0.5 mb-1">BAB VII — PEMBAGIAN SHU DAN PENYELESAIAN ANGGOTA KELUAR (Pasal 20–24)</h4>
+                                <p><strong>Pasal 20:</strong> Sisa Hasil Usaha (SHU) bersih tahun buku dialokasikan sesuai tabel berikut:</p>
+                                <div class="overflow-x-auto my-2">
+                                    <table class="w-full border-collapse ad-art-table text-left">
+                                        <thead><tr><th>Kategori Alokasi SHU</th><th class="text-center">Persentase</th><th>Peruntukan &amp; Dasar Kebijakan</th></tr></thead>
+                                        <tbody>
+                                            <tr><td class="font-bold">Dana Cadangan</td><td class="text-center font-bold">35%</td><td>Penguat modal koperasi dan ketahanan likuiditas</td></tr>
+                                            <tr><td class="font-bold">Dana Anggota</td><td class="text-center font-bold">50%</td><td>Dibagikan kepada anggota aktif sesuai proporsi</td></tr>
+                                            <tr><td class="font-bold">Dana Pengurus</td><td class="text-center font-bold">15%</td><td>Insentif pengelola harian, pengawas, ketua, dan bendahara</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <p><strong>Pasal 21:</strong> Pembagian SHU Anggota dihitung dengan proporsi: <strong>45% Simpanan Wajib</strong>, <strong>15% Tabungan Sukarela</strong>, dan <strong>40% Partisipasi Pinjaman</strong>.</p>
+                                <p><strong>Pasal 22:</strong> Pembagian SHU Pengurus dibagi secara merata (masing-masing sekitar <strong>33%</strong> dari porsi pengurus) kepada Pengawas, Ketua, dan Bendahara.</p>
+                                <p><strong>Pasal 23:</strong> Hak simpanan anggota yang keluar dikembalikan setelah diperhitungkan dan dipotong seluruh kewajiban (tunggakan wajib, sisa kasbon, dan sisa pokok pinjaman).</p>
+                                <p><strong>Pasal 24:</strong> Hal-hal yang belum diatur dalam AD &amp; ART ini diputuskan melalui musyawarah pengurus dan pengawas Koperasi Jamaya.</p>
+                            </div>
+                            <div class="pt-4 border-t border-slate-400 grid grid-cols-3 gap-4 text-center text-[10.5px]">
+                                <div><p class="font-bold">Pengawas</p><p class="mt-8 font-bold underline">A. Syamsul Falah</p></div>
+                                <div><p class="font-bold">Ketua</p><p class="mt-8 font-bold underline">Supandi</p></div>
+                                <div><p class="font-bold">Bendahara</p><p class="mt-8 font-bold underline">Adi Muhtar</p></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 11. ADMIN PANEL (ANALIS KEUANGAN KELAS DUNIA) -->
+                <section id="view-admin-panel" class="hidden space-y-4 tab-content-active">
+                    <div class="card-3d reveal-item rounded-2xl p-3.5 sm:p-5 space-y-3.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-blue-100 no-print">
+                            <div>
+                                <span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded text-[8.5px] font-extrabold uppercase">Admin Analis Keuangan Terverifikasi</span>
+                                <h3 class="text-sm font-black text-[#003A70] mt-0.5">Pusat Audit, Rekonsiliasi &amp; Penagihan WA</h3>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button onclick="exportAdminWorkbook()" class="px-2.5 py-1 bg-sky-700 hover:bg-sky-600 text-white rounded-lg text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-file-excel"></i> Export XLSX</button>
+                                <button onclick="previewPageWa('admin-panel')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-[10px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WA</button>
+                                <button onclick="window.print()" class="px-2.5 py-1 bg-[#005BAA] text-white rounded-lg text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-print"></i> Cetak</button>
+                                <button onclick="renderAllAdminSubTabs()" class="px-2.5 py-1 bg-slate-100 text-[#003A70] rounded-lg text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                                <button onclick="lockAdminPanel()" class="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-lock"></i> Kunci</button>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 no-print">
+                            <button onclick="switchAdminSubTab('audit-kpi')" id="asub-btn-audit-kpi" class="admin-subtab active shrink-0 px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-gauge-high"></i> Audit &amp; KPI</button>
+                            <button onclick="switchAdminSubTab('rekonsiliasi')" id="asub-btn-rekonsiliasi" class="admin-subtab shrink-0 px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-scale-balanced"></i> Rekonsiliasi</button>
+                            <button onclick="switchAdminSubTab('shu-evaluasi')" id="asub-btn-shu-evaluasi" class="admin-subtab shrink-0 px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-coins"></i> SHU &amp; Evaluasi</button>
+                            <button onclick="switchAdminSubTab('tagihan-gabungan')" id="asub-btn-tagihan-gabungan" class="admin-subtab shrink-0 px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-layer-group"></i> Gabungan</button>
+                            <button onclick="switchAdminSubTab('menunggak')" id="asub-btn-menunggak" class="admin-subtab shrink-0 px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-bell"></i> Menunggak</button>
+                            <button onclick="switchAdminSubTab('wa-data')" id="asub-btn-wa-data" class="admin-subtab shrink-0 px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> Data Rincian</button>
+                            <button onclick="switchAdminSubTab('tagihan-pinjaman')" id="asub-btn-tagihan-pinjaman" class="admin-subtab shrink-0 px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-hand-holding-dollar"></i> Pinjaman</button>
+                            <button onclick="switchAdminSubTab('kasbon')" id="asub-btn-kasbon" class="admin-subtab shrink-0 px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-receipt"></i> Kasbon</button>
+                            <button onclick="switchAdminSubTab('wajib')" id="asub-btn-wajib" class="admin-subtab shrink-0 px-2.5 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1"><i class="fa-solid fa-calendar-check"></i> Wajib</button>
+                        </div>
+
+                        <!-- Subtab Audit & KPI -->
+                        <div id="asub-audit-kpi" class="space-y-3">
+                            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5" id="admin-kpi-cards"></div>
+                            <div class="overflow-x-auto border border-blue-100 rounded-xl">
+                                <table class="w-full text-left border-collapse">
+                                    <thead><tr><th>Indikator Analis</th><th class="text-right">Nilai</th><th>Keterangan / Status</th></tr></thead>
+                                    <tbody id="admin-audit-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Subtab Rekonsiliasi -->
+                        <div id="asub-rekonsiliasi" class="hidden space-y-2.5">
+                            <div class="overflow-x-auto border border-blue-100 rounded-xl">
+                                <table class="w-full text-left border-collapse">
+                                    <thead><tr><th>Pos Kas</th><th class="text-right">Saldo Tercatat</th><th class="text-right">Mutasi Masuk</th><th class="text-right">Mutasi Keluar</th><th class="text-center">Status</th></tr></thead>
+                                    <tbody id="admin-rekon-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Subtab SHU & Evaluasi -->
+                        <div id="asub-shu-evaluasi" class="hidden space-y-2.5">
+                            <div class="overflow-x-auto border border-blue-100 rounded-xl">
+                                <table class="w-full text-left border-collapse">
+                                    <thead><tr><th>No</th><th>Nama Anggota</th><th class="text-right">Wajib</th><th class="text-right">Tabungan</th><th class="text-right">Piutang Aktif</th><th class="text-right">Hak Bersih</th><th class="text-center no-print">WA</th></tr></thead>
+                                    <tbody id="admin-shu-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div id="asub-tagihan-gabungan" class="hidden space-y-2.5"><div class="overflow-x-auto border border-blue-100 rounded-xl"><table class="w-full text-left border-collapse"><thead><tr><th>Nama Anggota</th><th class="text-center">Wajib</th><th class="text-center">Angsuran PJ</th><th class="text-center">Kasbon</th><th class="text-right">Total</th><th class="text-center no-print">WA</th></tr></thead><tbody id="admin-gabungan-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody></table></div></div>
+                        <div id="asub-menunggak" class="hidden space-y-2"><div class="overflow-x-auto border border-blue-100 rounded-xl"><table class="w-full text-left border-collapse"><thead><tr><th>No</th><th>Nama</th><th class="text-right">Tunggakan Wajib</th><th class="text-right">Sisa Kasbon</th><th class="text-right">Sisa Pinjaman</th><th class="text-center">Status</th><th class="text-center no-print">WA</th></tr></thead><tbody id="admin-menunggak-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody></table></div></div>
+                        <div id="asub-wa-data" class="hidden space-y-2"><div class="overflow-x-auto border border-blue-100 rounded-xl"><table class="w-full text-left border-collapse"><thead><tr><th>No</th><th>Nama</th><th>No HP</th><th class="text-right">Wajib</th><th class="text-right">Tabungan</th><th>Trx Terakhir</th><th class="text-center no-print">WA</th></tr></thead><tbody id="admin-wadata-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody></table></div></div>
+                        <div id="asub-tagihan-pinjaman" class="hidden space-y-2"><div class="overflow-x-auto border border-blue-100 rounded-xl"><table class="w-full text-left border-collapse"><thead><tr><th>No PJ</th><th>Nama</th><th class="text-right">Pinjam</th><th class="text-right">Sisa</th><th class="text-right">Angsuran/Bln</th><th class="text-right">Tunggakan Wajib</th><th class="text-center no-print">WA</th></tr></thead><tbody id="admin-tagihan-pj-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody></table></div></div>
+                        <div id="asub-kasbon" class="hidden space-y-2"><div class="overflow-x-auto border border-blue-100 rounded-xl"><table class="w-full text-left border-collapse"><thead><tr><th>No Kasbon</th><th>Tgl</th><th>Nama</th><th class="text-right">Plafon</th><th class="text-right">Dibayar</th><th class="text-right">Sisa</th><th class="text-center no-print">WA</th></tr></thead><tbody id="admin-kasbon-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody></table></div></div>
+                        <div id="asub-wajib" class="hidden space-y-2"><div class="overflow-x-auto border border-blue-100 rounded-xl"><table class="w-full text-left border-collapse"><thead><tr><th>No</th><th>Nama</th><th>Jabatan</th><th>No HP</th><th class="text-center">Bln Aktif</th><th class="text-right">Bayar</th><th class="text-right">Kurang</th><th class="text-center no-print">WA</th></tr></thead><tbody id="admin-reminder-tbody" class="divide-y divide-slate-100 text-slate-800 font-medium"></tbody></table></div></div>
+                    </div>
+                </section>
+            </main>
+
+            <footer class="bg-white/80 border-t border-blue-100 py-3 px-4 text-center text-[10px] text-slate-500 font-semibold no-print">Koperasi Jamaya &bull; PT. Jamaya Plastik Industri Perkasa</footer>
+        </div>
+    </div>
+
+    <script>
+        let appData = {
+            members: [], transactions: [], loans: [],
+            currentUser: null, adminUnlocked: false, adminGabunganMap: {}, activeLoanDetailNoPj: null
+        };
+
+        function getBillingPeriodInfo(now = new Date()) {
+            const bulanNama = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+            const day = now.getDate();
+            const isNext = day >= 16;
+            const target = new Date(now.getFullYear(), now.getMonth() + (isNext ? 1 : 0), 1);
+            const label = `${bulanNama[target.getMonth()]} ${target.getFullYear()}`;
+            const offsetMonths = (target.getFullYear() - now.getFullYear()) * 12 + (target.getMonth() - now.getMonth());
+            return { label, isNext, extraMonths: Math.max(0, offsetMonths) };
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const tgl = now.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+            const jam = now.toLocaleTimeString('id-ID', { hour12: false });
+            const p = getBillingPeriodInfo(now);
+            const s = document.getElementById('digital-clock-sidebar');
+            const h = document.getElementById('digital-clock-header');
+            const b = document.getElementById('active-period-badge');
+            if (s) s.innerText = `${tgl} • ${jam}`;
+            if (h) h.innerText = `${tgl} | ${jam}`;
+            if (b) b.innerText = p.label + (p.isNext ? ' (Cut-off ≥16)' : '');
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach((entry, i) => {
+                if (entry.isIntersecting) setTimeout(() => entry.target.classList.add('is-visible'), (i % 6) * 45);
+                else entry.target.classList.remove('is-visible');
+            });
+        }, { threshold: 0.05 });
+
+        function refreshRevealItems() {
+            document.querySelectorAll('.reveal-item').forEach(el => {
+                revealObserver.observe(el);
+                const r = el.getBoundingClientRect();
+                if (r.top < window.innerHeight && r.bottom > 0) el.classList.add('is-visible');
+            });
+        }
+
+        window.addEventListener('scroll', () => {
+            const s = window.scrollY;
+            const wm = document.getElementById('parallax-watermark');
+            if (wm) wm.style.transform = `translate(-50%, calc(-50% + ${s * 0.18}px))`;
+            document.querySelectorAll('.parallax-text').forEach(el => { el.style.transform = `translateY(${s * (parseFloat(el.dataset.speed) || 0.04)}px)`; });
+        }, { passive: true });
+
+        window.onload = function() {
+            const saved = sessionStorage.getItem('jamaya_active_session');
+            if (saved) {
+                try { appData.currentUser = JSON.parse(saved); fetchDatabaseAndInit(true); return; }
+                catch(e) { sessionStorage.removeItem('jamaya_active_session'); }
+            }
+            fetchDatabaseAndInit(false);
+        };
+
+        function fetchDatabaseAndInit(isLoggedIn) {
+            fetch('FILE SYNC.xlsx?t=' + Date.now())
+                .then(res => { if (!res.ok) throw new Error(); return res.arrayBuffer(); })
+                .then(buf => processWorkbook(buf, isLoggedIn))
+                .catch(() => loadDefaultDataForTesting(isLoggedIn));
+        }
+
+        function loadDefaultDataForTesting(isLoggedIn) {
+            appData.members = [
+                { noMasuk: "001/REG/VI/2026", tglGabung: "01-Jun-2026", noAgt: "1", nik: "3603181009710017", nama: "A. Syamsul Falah", bagian: "PPIC", jabatan: "PENGAWAS", rek: "3194139581", bank: "BCA", hp: "08111221867", tglKeluar: "-", status: "AKTIF" },
+                { noMasuk: "002/REG/VI/2026", tglGabung: "01-Jun-2026", noAgt: "2", nik: "1803042308890003", nama: "Adi Muhtar", bagian: "QC Lab", jabatan: "BENDAHARA", rek: "0231177484", bank: "BCA", hp: "085311254227", tglKeluar: "-", status: "AKTIF" }
+            ];
+            appData.transactions = [
+                { noTrx: "TX0001", tgl: "30-May-2026", noAgt: "1", noReff: "0", kodeTrans: "WA", masuk: 150000, keluar: 0, ket: "Wajib Juni", kodeSaldo: "R", nama: "A. Syamsul Falah", jenisSimpanan: "WJ (Iuran Wajib)", saldoGlobal: 150000, saldoRek: 150000, saldoCash: 0 },
+                { noTrx: "TX0002", tgl: "15-Dec-2026", noAgt: "2", noReff: "PJ0001", kodeTrans: "CI", masuk: 515000, keluar: 0, ket: "Angsuran Ke-1", kodeSaldo: "R", nama: "A. Syamsul Falah", jenisSimpanan: "CI - Cicilan Pokok", saldoGlobal: 665000, saldoRek: 665000, saldoCash: 0 }
+            ];
+            appData.loans = [
+                { noPj: "PJ0001", kodeTr: "TR01", tgl: "01-Dec-2026", noAgt: "1", nama: "A. Syamsul Falah", jumlah: 3000000, keperluan: "Renovasi", tenor: 6, angsuranPokok: 500000, angsuranAdm: 15000, jumlahPerBulan: 515000, totalPengembalian: 3090000, pembayaran: "Pot Gaji", angsuranMasuk: 515000 }
+            ];
+            populateLoginDropdown();
+            if (isLoggedIn) initAppSession(); else document.getElementById('login-view').classList.remove('hidden');
+        }
+
+        function processWorkbook(arrayBuffer, isLoggedIn) {
+            try {
+                const wb = XLSX.read(new Uint8Array(arrayBuffer), { type: 'array' });
+                let pm = [], pt = [], pl = [];
+                if (wb.Sheets["ANGGOTA"]) {
+                    const rows = XLSX.utils.sheet_to_json(wb.Sheets["ANGGOTA"], { header: 1 });
+                    for (let i = 1; i < rows.length; i++) {
+                        const r = rows[i]; const nama = r[5] ? String(r[5]).trim() : '';
+                        if (!nama) continue;
+                        let tk = r[28] !== undefined && r[28] !== null ? String(r[28]).trim() : '-';
+                        if (!isNaN(r[28]) && r[28] !== '') tk = excelDateToJSDate(r[28]);
+                        let st = r[29] ? String(r[29]).trim().toUpperCase() : 'AKTIF';
+                        if (!st || st === '-' || st === '0') st = (tk && tk !== '-') ? 'KELUAR' : 'AKTIF';
+                        pm.push({
+                            noMasuk: r[0]?String(r[0]).trim():'-', tglGabung: typeof r[2]==='number'?excelDateToJSDate(r[2]):(r[2]||'-'),
+                            noAgt: r[3]!==undefined?String(r[3]).trim():String(i), nik: r[4]?String(r[4]).trim():'-', nama,
+                            bagian: r[7]?String(r[7]).trim():'-', jabatan: r[8]?String(r[8]).trim():'Anggota',
+                            rek: r[9]?String(r[9]).trim():'-', bank: r[10]?String(r[10]).trim():'-',
+                            hp: r[11]?String(r[11]).trim():'-', tglKeluar: tk, status: st
+                        });
+                    }
+                }
+                if (wb.Sheets["TRANSAKSI"]) {
+                    const rows = XLSX.utils.sheet_to_json(wb.Sheets["TRANSAKSI"], { header: 1 });
+                    for (let i = 1; i < rows.length; i++) {
+                        const r = rows[i];
+                        if (r[0] || r[5] || r[6]) {
+                            pt.push({
+                                noTrx: r[0]?String(r[0]).trim():'', tgl: typeof r[1]==='number'?excelDateToJSDate(r[1]):(r[1]||'-'),
+                                noAgt: r[2]!==undefined?String(r[2]).trim():'-', noReff: r[3]!==undefined&&r[3]!==null&&String(r[3]).trim()!==''?String(r[3]).trim():'0',
+                                kodeTrans: r[4]?String(r[4]).trim():'-', masuk: parseFloat(r[5])||0, keluar: parseFloat(r[6])||0,
+                                ket: r[7]?String(r[7]).trim():'-', kodeSaldo: r[8]?String(r[8]).trim():'-',
+                                nama: r[9]?String(r[9]).trim():'Umum', jenisSimpanan: r[10]?String(r[10]).trim():'-',
+                                saldoGlobal: parseFloat(r[11])||0, saldoRek: parseFloat(r[12])||0, saldoCash: parseFloat(r[13])||0
+                            });
+                        }
+                    }
+                }
+                if (wb.Sheets["PINJAMAN"]) {
+                    const rows = XLSX.utils.sheet_to_json(wb.Sheets["PINJAMAN"], { header: 1 });
+                    for (let i = 1; i < rows.length; i++) {
+                        const r = rows[i];
+                        if (r[0]) {
+                            const jml = parseFloat(r[5])||0, ten = parseInt(r[7])||1;
+                            const pokok = parseFloat(r[8])||(jml/ten), adm = parseFloat(r[9])||(jml*0.005);
+                            const perBln = parseFloat(r[10])||(pokok+adm);
+                            pl.push({
+                                noPj: String(r[0]).trim(), kodeTr: r[1]?String(r[1]).trim():'-',
+                                tgl: typeof r[2]==='number'?excelDateToJSDate(r[2]):(r[2]||'-'), noAgt: r[3]!==undefined?String(r[3]).trim():'-',
+                                nama: r[4]?String(r[4]).trim():'-', jumlah: jml, keperluan: r[6]?String(r[6]).trim():'-',
+                                tenor: ten, angsuranPokok: pokok, angsuranAdm: adm, jumlahPerBulan: perBln,
+                                totalPengembalian: parseFloat(r[11])||(perBln*ten), pembayaran: r[14]?String(r[14]).trim():'Pot Gaji / Cash',
+                                angsuranMasuk: parseFloat(r[22])||0
+                            });
+                        }
+                    }
+                }
+                if (pm.length) appData.members = pm;
+                if (pt.length) appData.transactions = pt;
+                if (pl.length) appData.loans = pl;
+                populateLoginDropdown();
+                if (isLoggedIn) initAppSession(); else document.getElementById('login-view').classList.remove('hidden');
+            } catch (e) { loadDefaultDataForTesting(isLoggedIn); }
+        }
+
+        function sortByNoTrxOrDateDesc(arr, idKey = 'noTrx', dateKey = 'tgl') {
+            return [...arr].sort((a, b) => {
+                const ia = String(a[idKey] || '').trim(), ib = String(b[idKey] || '').trim();
+                if (ia && ib && ia !== ib) {
+                    const na = parseInt(ia.replace(/\D/g, ''), 10), nb = parseInt(ib.replace(/\D/g, ''), 10);
+                    if (!isNaN(na) && !isNaN(nb) && na !== nb) return nb - na;
+                    return ib.localeCompare(ia);
+                }
+                if (ia && !ib) return -1;
+                if (!ia && ib) return 1;
+                return (parseIndonesianDate(b[dateKey]) || new Date(0)) - (parseIndonesianDate(a[dateKey]) || new Date(0));
+            });
+        }
+
+        function waHeader(title, periodLabel) {
+            const now = new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' });
+            return [
+                `══════════════════════════════`,
+                `*${title}*`,
+                `_Koperasi Jamaya • PT. Jamaya Plastik Industri Perkasa_`,
+                `Periode Tagihan Aktif : *${periodLabel}*`,
+                `Tanggal Cetak Pesan : _${now}_`,
+                `══════════════════════════════`
+            ].join('\n');
+        }
+        function waFooter() {
+            return [
+                `──────────────────────────────`,
+                `_Instruksi Pembayaran Resmi:_`,
+                `Bank : *BCA (Bank Central Asia)*`,
+                `No. Rekening : *8881103281*`,
+                `Atas Nama : *Adi Muhtar*`,
+                `_Mohon lampirkan bukti transfer & konfirmasi ke Bendahara._`
+            ].join('\n');
+        }
+
+        function waToHtml(raw) {
+            return raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                .replace(/\*([^\n*]+)\*/g,'<strong>$1</strong>')
+                .replace(/_([^\n_]+)_/g,'<em>$1</em>')
+                .replace(/\n/g,'<br>');
+        }
+        function openWaPreviewModal(name, phone, rawText) {
+            document.getElementById('wa-preview-target').innerText = `Tujuan: ${name}`;
+            document.getElementById('wa-preview-phone').value = phone;
+            document.getElementById('wa-preview-text').value = rawText;
+            document.getElementById('wa-preview-rich').innerHTML = waToHtml(rawText);
+            document.getElementById('wa-preview-rich').classList.remove('hidden');
+            document.getElementById('wa-preview-text').classList.add('hidden');
+            document.getElementById('wa-toggle-edit-btn').innerText = 'Edit Teks Mentah';
+            document.getElementById('wa-preview-modal').classList.remove('hidden');
+        }
+        function toggleWaRawEditor() {
+            const rich = document.getElementById('wa-preview-rich'), raw = document.getElementById('wa-preview-text'), btn = document.getElementById('wa-toggle-edit-btn');
+            if (!raw.classList.contains('hidden')) { rich.innerHTML = waToHtml(raw.value); raw.classList.add('hidden'); rich.classList.remove('hidden'); btn.innerText = 'Edit Teks Mentah'; }
+            else { raw.classList.remove('hidden'); rich.classList.add('hidden'); btn.innerText = 'Lihat Preview'; }
+        }
+        function syncRichFromRaw() { document.getElementById('wa-preview-rich').innerHTML = waToHtml(document.getElementById('wa-preview-text').value); }
+        function closeWaPreviewModal() { document.getElementById('wa-preview-modal').classList.add('hidden'); }
+        function confirmSendWaFromModal() {
+            const phone = formatPhoneTo62(document.getElementById('wa-preview-phone').value);
+            const text = document.getElementById('wa-preview-text').value;
+            window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
+            closeWaPreviewModal();
+        }
+
+        function calculateBulanBerjalanInklusif(tglGabung, tglKeluar) {
+            const s = parseIndonesianDate(tglGabung); if (!s) return 1;
+            const now = new Date();
+            const p = getBillingPeriodInfo(now);
+            let e = new Date(now.getFullYear(), now.getMonth() + p.extraMonths, now.getDate());
+            if (tglKeluar && tglKeluar !== '-' && tglKeluar !== '0') { const pe = parseIndonesianDate(tglKeluar); if (pe) e = pe; }
+            return Math.max(1, ((e.getFullYear()-s.getFullYear())*12) + (e.getMonth()-s.getMonth()) + 1);
+        }
+
+        function buildMemberDetailPreviewText(m) {
+            const p = getBillingPeriodInfo();
+            const bln = calculateBulanBerjalanInklusif(m.tglGabung, m.status === 'KELUAR' ? m.tglKeluar : '-');
+            const harusnyaStor = m.status === 'KELUAR' ? 0 : bln * 150000;
+            const wajibMasuk = Math.max(0, calculateSimpananWajibBersih(m.noAgt, m.nama));
+            const belumBayar = m.status === 'KELUAR' ? 0 : Math.max(0, harusnyaStor - wajibMasuk);
+            const fin = getMemberFinancialSummary(m.noAgt, m.nama);
+            const totalHakBersih = (wajibMasuk + fin.tabungan) - (fin.kasbonBersih + fin.pinjamanBersih);
+            const status = m.status === 'KELUAR' ? 'KELUAR' : (belumBayar > 0 ? 'MENUNGGAK' : 'AKTIF / LANCAR');
+            return [
+                waHeader('LAPORAN RINCIAN ANGGOTA RESMI', p.label),
+                `• ID Anggota : *${m.noAgt}*`,
+                `• Nama Lengkap : *${m.nama}*`,
+                `• Jabatan / Bagian : _${m.jabatan} / ${m.bagian}_`,
+                `• Tanggal Gabung : _${m.tglGabung}_`,
+                `• Rekening Anggota : *${m.rek} (${m.bank})*`,
+                ``,
+                `*RINGKASAN SIMPANAN & KEWAJIBAN*`,
+                `1. Bulan Aktif : *${bln} Bulan*`,
+                `2. Harusnya Stor (Rp 150.000/bln) : ${formatRupiah(harusnyaStor)}`,
+                `3. Wajib Masuk Bersih : *${formatRupiah(wajibMasuk)}*`,
+                `4. Kekurangan / Belum Bayar : *${formatRupiah(belumBayar)}*`,
+                `5. Tabungan Sukarela : ${formatRupiah(fin.tabungan)}`,
+                `6. Sisa Kasbon : _${formatRupiah(fin.kasbonBersih)}_`,
+                `7. Sisa Pokok Pinjaman : _${formatRupiah(fin.pinjamanBersih)}_`,
+                `8. Total Hak Bersih : *${formatRupiah(totalHakBersih)}*`,
+                `9. Status Keanggotaan : *${status}*`,
+                waFooter()
+            ].join('\n');
+        }
+
+        function buildLoanPreviewText(loan, wajibKurang, angsuranLain) {
+            const p = getBillingPeriodInfo();
+            const startDate = parseIndonesianDate(loan.tgl) || new Date();
+            const endDate = new Date(startDate.getFullYear(), startDate.getMonth() + (parseInt(loan.tenor) || 1), startDate.getDate());
+            const fmtMonth = (d) => d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+            const instList = sortByNoTrxOrDateDesc(appData.transactions.filter(t=>String(t.kodeTrans).toUpperCase()==='CI'&&(String(t.noReff)===String(loan.noPj)||String(t.noReff)===String(loan.kodeTr))),'noTrx','tgl');
+            const totalBayar = instList.reduce((a,c)=>a+c.masuk,0) || (loan.angsuranMasuk||0);
+            const sisaPinjaman = Math.max(0, (loan.jumlah||0) - totalBayar);
+            const totalTagihan = (loan.jumlahPerBulan || 0) + (wajibKurang || 0) + (angsuranLain || 0);
+            const instLines = instList.slice(0,5).map(i=>`  - _${i.tgl}_ (${i.noTrx||'-'}) : *${formatRupiah(i.masuk)}*`);
+            return [
+                waHeader('SURAT PEMBERITAHUAN & RINCIAN PINJAMAN', p.label),
+                `• No. Pinjaman : *${loan.noPj}* | Kode : *${loan.kodeTr}*`,
+                `• Tanggal Cair : _${loan.tgl}_`,
+                `• Peminjam : *${loan.nama}* (No. #${loan.noAgt})`,
+                `• Keperluan : _${loan.keperluan}_`,
+                ``,
+                `*STRUKTUR PINJAMAN*`,
+                `1. Pokok Pinjaman : *${formatRupiah(loan.jumlah)}*`,
+                `2. Tenor : *${loan.tenor} Bulan* (_${fmtMonth(startDate)}_ s/d _${fmtMonth(endDate)}_ )`,
+                `3. Angsuran Pokok / Bln : ${formatRupiah(loan.angsuranPokok)}`,
+                `4. Jasa Adm (0,5%/bln) : ${formatRupiah(loan.angsuranAdm)}`,
+                `5. Cicilan Per Bulan : *${formatRupiah(loan.jumlahPerBulan)}*`,
+                `6. Total Pengembalian : ${formatRupiah(loan.totalPengembalian)}`,
+                `7. Total Angsuran Masuk : *${formatRupiah(totalBayar)}*`,
+                `8. Sisa Pokok Pinjaman : *${formatRupiah(sisaPinjaman)}*`,
+                `9. Metode Bayar : _${loan.pembayaran}_`,
+                instLines.length ? `\n*RIWAYAT ANGSURAN TERAKHIR*\n${instLines.join('\n')}` : '',
+                ``,
+                `*REKAP TAGIHAN PERIODE INI*`,
+                `- Cicilan Pinjaman : *${formatRupiah(loan.jumlahPerBulan)}*`,
+                `- Tunggakan Wajib : *${formatRupiah(wajibKurang)}*`,
+                `- Sisa Kasbon : *${formatRupiah(angsuranLain)}*`,
+                `- *Total Estimasi Tagihan : ${formatRupiah(totalTagihan)}*`,
+                waFooter()
+            ].filter(Boolean).join('\n');
+        }
+
+        function previewPageWa(pageKey) {
+            const p = getBillingPeriodInfo();
+            const last = appData.transactions[appData.transactions.length - 1] || { saldoGlobal: 0, saldoRek: 0, saldoCash: 0 };
+            const totalIn = appData.transactions.reduce((a, c) => a + c.masuk, 0);
+            const totalOut = appData.transactions.reduce((a, c) => a + c.keluar, 0);
+            const targetName = appData.currentUser?.name || 'Anggota';
+            const m = appData.members.find(x => x.nama === targetName) || appData.members[0];
+            const phone = formatPhoneTo62(m?.hp);
+            let msg = '';
+            if (pageKey === 'member-report') { previewMemberReportWa(); return; }
+            if (pageKey === 'loans' && appData.activeLoanDetailNoPj) { previewActiveLoanWa(); return; }
+            if (pageKey === 'dashboard') {
+                const lines = sortByNoTrxOrDateDesc(appData.transactions,'noTrx','tgl').slice(0,8).map(t=>`  - _${t.tgl}_ *${t.nama}* (${t.kodeTrans}) : +${formatRupiah(t.masuk)} / -${formatRupiah(t.keluar)}`);
+                msg = [waHeader('LAPORAN EKSEKUTIF DASHBOARD', p.label), `• Saldo Global : *${formatRupiah(last.saldoGlobal)}*`, `• Saldo Rekening : *${formatRupiah(last.saldoRek)}* | Cash : *${formatRupiah(last.saldoCash)}*`, `• Total Masuk : ${formatRupiah(totalIn)} | Keluar : _${formatRupiah(totalOut)}_`, `• Anggota Terdaftar : *${appData.members.length}* | Total Trx : *${appData.transactions.length}*`, `\n*8 MUTASI TERBARU*\n${lines.join('\n')}`, waFooter()].join('\n');
+            } else if (pageKey === 'global-detail') {
+                msg = [waHeader('ANALISIS RINCIAN DATA GLOBAL', p.label), `• Kas Global : *${formatRupiah(last.saldoGlobal)}*`, `• Dana Masuk : *${formatRupiah(totalIn)}*`, `• Dana Keluar : _${formatRupiah(totalOut)}_`, `• Saldo Rekening : ${formatRupiah(last.saldoRek)}`, `• Saldo Cash : ${formatRupiah(last.saldoCash)}`, `• Anggota Aktif : *${appData.members.filter(x=>x.status!=='KELUAR').length}* / ${appData.members.length}`, waFooter()].join('\n');
+            } else if (pageKey === 'members') {
+                const lines = appData.members.map((x,i)=>`${i+1}. *${x.nama}* _(${x.status})_ — Wajib: *${formatRupiah(calculateSimpananWajibBersih(x.noAgt,x.nama))}*`);
+                msg = [waHeader('DAFTAR EVALUASI ANGGOTA', p.label), lines.join('\n'), waFooter()].join('\n');
+            } else if (pageKey === 'transactions') {
+                const lines = sortByNoTrxOrDateDesc(appData.transactions,'noTrx','tgl').slice(0,15).map(t=>`• *${t.noTrx||'-'}* _${t.tgl}_ *${t.nama}* (${t.kodeTrans}) : +${formatRupiah(t.masuk)} / -${formatRupiah(t.keluar)}`);
+                msg = [waHeader('BUKU KAS & RIWAYAT TRANSAKSI', p.label), lines.join('\n'), waFooter()].join('\n');
+            } else if (pageKey === 'loans') {
+                const lines = sortByNoTrxOrDateDesc(appData.loans,'noPj','tgl').map(l=>`• *${l.noPj}* *${l.nama}* : Pokok *${formatRupiah(l.jumlah)}* (${l.tenor} Bln, Cicilan ${formatRupiah(l.jumlahPerBulan)}/bln)`);
+                msg = [waHeader('REKAPITULASI PINJAMAN ANGGOTA', p.label), lines.join('\n'), waFooter()].join('\n');
+            } else if (pageKey === 'reports') {
+                msg = [waHeader('REKAPITULASI SALDO KAS & REKENING', p.label), `• Total Masuk : *${formatRupiah(totalIn)}*`, `• Total Keluar : _${formatRupiah(totalOut)}_`, `• Selisih Bersih : *${formatRupiah(totalIn-totalOut)}*`, `• Saldo Rekening : *${formatRupiah(last.saldoRek)}*`, `• Saldo Tunai (Cash) : *${formatRupiah(last.saldoCash)}*`, waFooter()].join('\n');
+            } else if (pageKey === 'ad-art') {
+                msg = [waHeader('RINGKASAN RESMI AD & ART', p.label), `• Pengawas : *A. Syamsul Falah* | Ketua : *Supandi* | Bendahara : *Adi Muhtar*`, `• Simpanan Wajib : *Rp 150.000/bulan* (Cut-off tgl 16)`, `• Kasbon : Mulai tgl 10, lunas akhir bulan`, `• Pinjaman : Jasa administrasi *0,5%/bulan* (6%/tahun)`, `• Alokasi SHU : Cadangan *35%* | Anggota *50%* | Pengurus *15%*`, `• Formula SHU Anggota : Wajib *45%* | Sukarela *15%* | Pinjaman *40%*`, waFooter()].join('\n');
+            } else {
+                msg = [waHeader('LAPORAN AUDIT ADMIN ANALIS', p.label), `• Anggota Aktif : *${appData.members.filter(x=>x.status!=='KELUAR').length}*`, `• Kas Global : *${formatRupiah(last.saldoGlobal)}*`, `• Rek : *${formatRupiah(last.saldoRek)}* | Cash : *${formatRupiah(last.saldoCash)}*`, waFooter()].join('\n');
+            }
+            openWaPreviewModal(targetName, phone, msg);
+        }
+
+        function previewMemberReportWa() {
+            const noAgt = document.getElementById('member-selector').value;
+            const m = appData.members.find(x => String(x.noAgt) === String(noAgt)) || appData.members[0];
+            if (!m) return;
+            openWaPreviewModal(m.nama, formatPhoneTo62(m.hp), buildMemberDetailPreviewText(m));
+        }
+
+        function previewActiveLoanWa() {
+            const loan = appData.loans.find(l => l.noPj === appData.activeLoanDetailNoPj); if (!loan) return;
+            const m = appData.members.find(x => String(x.noAgt)===String(loan.noAgt)||x.nama.toLowerCase()===loan.nama.toLowerCase());
+            const bln = m ? calculateBulanBerjalanInklusif(m.tglGabung, '-') : 1;
+            const tw = Math.max(0, (bln * 150000) - (m ? calculateSimpananWajibBersih(m.noAgt, m.nama) : 0));
+            const kl = m ? getMemberFinancialSummary(m.noAgt, m.nama).kasbonBersih : 0;
+            openWaPreviewModal(loan.nama, formatPhoneTo62(m?.hp), buildLoanPreviewText(loan, tw, kl));
+        }
+
+        function populateLoginDropdown() { document.getElementById('login-member-select').innerHTML = `<option value="">-- Pilih Nama Anda --</option>` + appData.members.map(m => `<option value="${m.noAgt}">[No. ${m.noAgt}] ${m.nama} (${m.jabatan})</option>`).join(''); }
+        function handleLogin(e) {
+            e.preventDefault();
+            const val = document.getElementById('login-member-select').value, pass = document.getElementById('login-pass').value.trim();
+            if (val && (pass === '12345' || pass === 'kopjam')) {
+                const found = appData.members.find(m => String(m.noAgt) === val);
+                if (found) { appData.currentUser = { id: found.noAgt, name: found.nama, role: found.jabatan || 'Anggota' }; sessionStorage.setItem('jamaya_active_session', JSON.stringify(appData.currentUser)); initAppSession(); return; }
+            }
+            document.getElementById('login-error').classList.remove('hidden');
+        }
+        function initAppSession() {
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('hidden');
+            document.getElementById('logged-user-name').innerText = appData.currentUser.name;
+            document.getElementById('logged-user-role').innerText = appData.currentUser.role;
+            document.getElementById('mobile-user-name').innerText = appData.currentUser.name;
+            document.getElementById('wa-name').value = appData.currentUser.name;
+            document.getElementById('wa-date').value = new Date().toISOString().split('T')[0];
+            checkMemberAlertStatus(appData.currentUser.id, appData.currentUser.name);
+            renderAllViews(); refreshRevealItems();
+        }
+        function requestAdminAccess() {
+            if (appData.adminUnlocked) { switchTab('admin-panel'); renderAllAdminSubTabs(); return; }
+            document.getElementById('admin-pass-input').value = '';
+            document.getElementById('admin-pass-error').classList.add('hidden');
+            document.getElementById('admin-password-modal').classList.remove('hidden');
+        }
+        function closeAdminPasswordModal() { document.getElementById('admin-password-modal').classList.add('hidden'); }
+        function verifyAdminPassword(e) {
+            e.preventDefault();
+            if (document.getElementById('admin-pass-input').value.trim() === 'kopjam') {
+                appData.adminUnlocked = true;
+                document.getElementById('admin-lock-icon').className = 'fa-solid fa-lock-open text-[8.5px] ml-auto text-emerald-200';
+                closeAdminPasswordModal(); switchTab('admin-panel'); renderAllAdminSubTabs();
+            } else document.getElementById('admin-pass-error').classList.remove('hidden');
+        }
+        function lockAdminPanel() { appData.adminUnlocked = false; document.getElementById('admin-lock-icon').className = 'fa-solid fa-lock text-[8.5px] ml-auto text-emerald-200'; switchTab('dashboard'); }
+        function switchAdminSubTab(subId) {
+            ['audit-kpi','rekonsiliasi','shu-evaluasi','tagihan-gabungan','menunggak','wa-data','tagihan-pinjaman','kasbon','wajib'].forEach(id => {
+                document.getElementById(`asub-${id}`).classList.add('hidden');
+                document.getElementById(`asub-btn-${id}`).classList.remove('active');
+            });
+            document.getElementById(`asub-${subId}`).classList.remove('hidden');
+            document.getElementById(`asub-btn-${subId}`).classList.add('active');
+        }
+        function checkMemberAlertStatus(noAgt, name) {
+            const m = appData.members.find(x => String(x.noAgt) === String(noAgt));
+            const box = document.getElementById('member-alert-box');
+            if (!m || m.status === 'KELUAR') { box.classList.add('hidden'); return; }
+            const bln = calculateBulanBerjalanInklusif(m.tglGabung, '-');
+            const sel = (bln * 150000) - calculateSimpananWajibBersih(m.noAgt, m.nama);
+            if (sel > 0) { document.getElementById('member-alert-message').innerHTML = `Halo <strong>${name}</strong>, hingga bulan ke-${bln}, kekurangan simpanan wajib Anda <strong class="text-rose-700">${formatRupiah(sel)}</strong>.`; box.classList.remove('hidden'); }
+            else box.classList.add('hidden');
+        }
+        function handleLogout() { appData.currentUser = null; appData.adminUnlocked = false; sessionStorage.removeItem('jamaya_active_session'); document.getElementById('app-view').classList.add('hidden'); document.getElementById('login-view').classList.remove('hidden'); }
+
+        function getMemberFinancialSummary(noAgt, nama) {
+            let sw=0,aw=0,ta=0,am=0,pj=0,ci=0,ka=0,ba=0;
+            appData.transactions.forEach(t => {
+                if (String(t.noAgt)===String(noAgt)||t.nama.toLowerCase()===nama.toLowerCase()) {
+                    const kt = String(t.kodeTrans).toUpperCase();
+                    if(kt==='WA')sw+=t.masuk; if(kt==='AW')aw+=(t.keluar||t.masuk);
+                    if(kt==='TA')ta+=t.masuk; if(kt==='AM')am+=(t.keluar||t.masuk);
+                    if(kt==='PJ')pj+=t.keluar; if(kt==='CI')ci+=t.masuk;
+                    if(kt==='KA')ka+=t.keluar; if(kt==='BA')ba+=t.masuk;
+                }
+            });
+            const simpananWajib = Math.max(0,sw-aw), tabungan = Math.max(0,ta-am);
+            return { simpananWajib, tabungan, kasbon: Math.max(0,ka-ba), simpananBersih: simpananWajib+tabungan, kasbonBersih: Math.max(0,ka-ba), pinjamanBersih: Math.max(0,pj-ci) };
+        }
+        function getMemberMonthlyInstallment(noAgt, nama) {
+            let total = 0;
+            appData.loans.forEach(l => {
+                if (String(l.noAgt)===String(noAgt)||l.nama.toLowerCase()===nama.toLowerCase()) {
+                    let paid = 0;
+                    appData.transactions.forEach(t => { if(String(t.kodeTrans).toUpperCase()==='CI'&&(String(t.noReff)===String(l.noPj)||String(t.noReff)===String(l.kodeTr))) paid+=t.masuk; });
+                    if (paid===0 && l.angsuranMasuk) paid = l.angsuranMasuk;
+                    if (l.jumlah - paid > 0) total += (l.jumlahPerBulan || 0);
+                }
+            });
+            return total;
+        }
+        function calculateSimpananWajibBersih(noAgt, nama) {
+            let wa=0, aw=0;
+            appData.transactions.forEach(t => {
+                if (String(t.noAgt)===String(noAgt)||t.nama.toLowerCase()===nama.toLowerCase()) {
+                    const kt = String(t.kodeTrans).toUpperCase();
+                    if(kt==='WA')wa+=t.masuk; if(kt==='AW')aw+=(t.keluar||t.masuk);
+                }
+            });
+            return wa - aw;
+        }
+        function parseIndonesianDate(dateStr) {
+            if (!dateStr || dateStr === '-' || dateStr === '0') return null;
+            const m = { jan:0,januari:0,feb:1,februari:1,mar:2,maret:2,apr:3,april:3,mei:4,may:4,jun:5,juni:5,jul:6,juli:6,agu:7,agt:7,agustus:7,aug:7,sep:8,september:8,okt:9,oktober:9,oct:9,nov:10,nop:10,november:10,des:11,desember:11,dec:11 };
+            const p = String(dateStr).trim().split(/[\s\-\/]+/);
+            if (p.length === 3) {
+                let d = parseInt(p[0],10), y = parseInt(p[2],10);
+                if (!isNaN(d) && !isNaN(y)) { if(y<100) y+=2000; const mi = isNaN(parseInt(p[1],10))?m[p[1].toLowerCase()]:(parseInt(p[1],10)-1); if(mi!==undefined) return new Date(y,mi,d); }
+            }
+            const f = new Date(dateStr); return isNaN(f.getTime()) ? null : f;
+        }
+        function formatPhoneTo62(p) {
+            if (!p || p === '-') return '6285311254227';
+            let c = String(p).replace(/\D/g, '');
+            if (c.startsWith('0')) c = '62' + c.slice(1); else if (!c.startsWith('62')) c = '62' + c;
+            return c;
+        }
+
+        function renderAllViews() {
+            const totalIn = appData.transactions.reduce((a,c)=>a+c.masuk,0), totalOut = appData.transactions.reduce((a,c)=>a+c.keluar,0);
+            const last = appData.transactions[appData.transactions.length - 1] || { saldoGlobal:0, saldoRek:0, saldoCash:0 };
+            renderDashboardProfileSection();
+            document.getElementById('dash-saldo-global').innerText = formatRupiah(last.saldoGlobal);
+            document.getElementById('dash-active-count').innerText = appData.members.length;
+            document.getElementById('dash-trx-count').innerText = appData.transactions.length;
+            document.getElementById('dash-saldo-rek').innerText = formatRupiah(last.saldoRek);
+            document.getElementById('dash-saldo-cash').innerText = formatRupiah(last.saldoCash);
+            document.getElementById('dash-total-in').innerText = formatRupiah(totalIn);
+            document.getElementById('dash-total-out').innerText = formatRupiah(totalOut);
+
+            const sortedTrx = sortByNoTrxOrDateDesc(appData.transactions, 'noTrx', 'tgl');
+            document.getElementById('recent-trx-tbody').innerHTML = sortedTrx.slice(0,15).map(t => `<tr><td class="font-mono font-bold text-[#003A70]">${t.noTrx||'-'}</td><td>${t.tgl}</td><td class="font-bold">${t.nama}</td><td>${t.jenisSimpanan}</td><td class="text-right font-bold text-[#005BAA]">${t.masuk>0?formatRupiah(t.masuk):'-'}</td><td class="text-right font-bold text-rose-600">${t.keluar>0?formatRupiah(t.keluar):'-'}</td></tr>`).join('');
+
+            renderGlobalDetailView(totalIn, totalOut, last);
+            renderMembersBalanceTable(appData.members);
+            renderTransactionsFullTable(sortedTrx);
+            renderLoansTable(sortByNoTrxOrDateDesc(appData.loans, 'noPj', 'tgl'));
+            populateMemberReportSelector();
+
+            document.getElementById('report-total-in').innerText = formatRupiah(totalIn);
+            document.getElementById('report-total-out').innerText = formatRupiah(totalOut);
+            document.getElementById('report-net-cash').innerText = formatRupiah(totalIn - totalOut);
+            document.getElementById('report-saldo-global').innerText = formatRupiah(last.saldoGlobal);
+            document.getElementById('report-saldo-rek').innerText = formatRupiah(last.saldoRek);
+            document.getElementById('report-saldo-cash').innerText = formatRupiah(last.saldoCash);
+
+            const sums = { WA:{n:'Wajib',in:0,out:0,c:0}, AW:{n:'Ambil Wajib',in:0,out:0,c:0}, TA:{n:'Tabungan',in:0,out:0,c:0}, AM:{n:'Ambil Tabungan',in:0,out:0,c:0}, KA:{n:'Kasbon',in:0,out:0,c:0}, BA:{n:'Bayar Kasbon',in:0,out:0,c:0}, PJ:{n:'Pinjaman',in:0,out:0,c:0}, CI:{n:'Cicilan Pokok',in:0,out:0,c:0}, CA:{n:'Adm Pinjaman',in:0,out:0,c:0} };
+            appData.transactions.forEach(t => { const k = String(t.kodeTrans).toUpperCase(); if(sums[k]){sums[k].in+=t.masuk;sums[k].out+=t.keluar;sums[k].c++;} });
+            document.getElementById('breakdown-selisih-grid').innerHTML = Object.entries(sums).map(([k,v]) => `<div class="bg-white/80 p-2.5 rounded-xl border border-blue-100"><span class="text-[8.5px] font-bold text-slate-500 uppercase">${v.n} (${k})</span><p class="text-xs font-black text-[#003A70]">${formatRupiah(v.in>0?v.in:v.out)}</p></div>`).join('');
+        }
+
+        function renderGlobalDetailView(totalIn, totalOut, last) {
+            const sums = { WA:{n:'Simpanan Wajib',in:0,out:0,c:0}, AW:{n:'Pengambilan Wajib',in:0,out:0,c:0}, TA:{n:'Tabungan Sukarela',in:0,out:0,c:0}, AM:{n:'Pengambilan Tabungan',in:0,out:0,c:0}, KA:{n:'Pencairan Kasbon',in:0,out:0,c:0}, BA:{n:'Pembayaran Kasbon',in:0,out:0,c:0}, PJ:{n:'Pencairan Pinjaman',in:0,out:0,c:0}, CI:{n:'Cicilan Pokok Pinjaman',in:0,out:0,c:0}, CA:{n:'Jasa Administrasi Pinjaman',in:0,out:0,c:0} };
+            appData.transactions.forEach(t => { const k = String(t.kodeTrans).toUpperCase(); if(sums[k]){sums[k].in+=t.masuk;sums[k].out+=t.keluar;sums[k].c++;} });
+            const simpWajib = Math.max(0,sums.WA.in-(sums.AW.out||sums.AW.in)), tabNet = Math.max(0,sums.TA.in-(sums.AM.out||sums.AM.in));
+            const sisaPj = Math.max(0,sums.PJ.out-sums.CI.in), sisaKasbon = Math.max(0,sums.KA.out-sums.BA.in);
+            const aktifCount = appData.members.filter(m=>m.status!=='KELUAR').length;
+            document.getElementById('gd-saldo-global').innerText = formatRupiah(last.saldoGlobal);
+            document.getElementById('gd-total-in').innerText = formatRupiah(totalIn);
+            document.getElementById('gd-total-out').innerText = formatRupiah(totalOut);
+            document.getElementById('gd-total-piutang').innerText = formatRupiah(sisaPj+sisaKasbon);
+            document.getElementById('gd-simpanan-list').innerHTML = `<div class="flex justify-between"><span>Wajib Bersih:</span><strong>${formatRupiah(simpWajib)}</strong></div><div class="flex justify-between"><span>Tabungan Bersih:</span><strong>${formatRupiah(tabNet)}</strong></div><div class="flex justify-between border-t pt-1"><span>Total Simpanan:</span><strong>${formatRupiah(simpWajib+tabNet)}</strong></div>`;
+            document.getElementById('gd-pinjaman-list').innerHTML = `<div class="flex justify-between"><span>Sisa Pinjaman:</span><strong>${formatRupiah(sisaPj)}</strong></div><div class="flex justify-between"><span>Sisa Kasbon:</span><strong>${formatRupiah(sisaKasbon)}</strong></div><div class="flex justify-between border-t pt-1"><span>Total Adm (CA):</span><strong>${formatRupiah(sums.CA.in)}</strong></div>`;
+            document.getElementById('gd-kas-list').innerHTML = `<div class="flex justify-between"><span>Saldo Rek:</span><strong>${formatRupiah(last.saldoRek)}</strong></div><div class="flex justify-between"><span>Saldo Cash:</span><strong>${formatRupiah(last.saldoCash)}</strong></div><div class="flex justify-between border-t pt-1"><span>Aktif / Total:</span><strong>${aktifCount} / ${appData.members.length}</strong></div>`;
+            document.getElementById('gd-components-tbody').innerHTML = Object.entries(sums).map(([k,v]) => `<tr><td class="font-mono font-bold">${k}</td><td class="font-bold">${v.n}</td><td class="text-center font-mono">${v.c}</td><td class="text-right font-mono">${formatRupiah(v.in)}</td><td class="text-right font-mono">${formatRupiah(v.out)}</td><td class="text-right font-mono font-bold">${formatRupiah(v.in-v.out)}</td></tr>`).join('');
+        }
+
+        function renderDashboardProfileSection() {
+            const target = appData.members.find(m=>String(m.noAgt)===String(appData.currentUser.id)) || appData.members[0];
+            if (!target) return;
+            const isKeluar = target.status === 'KELUAR';
+            const bln = calculateBulanBerjalanInklusif(target.tglGabung, isKeluar?target.tglKeluar:'-');
+            const fin = getMemberFinancialSummary(target.noAgt, target.nama);
+            document.getElementById('dash-profile-name').innerText = target.nama;
+            document.getElementById('dash-profile-meta').innerText = `${target.jabatan} / ${target.bagian} • No. #${target.noAgt}`;
+            document.getElementById('dash-profile-tgl-gabung').innerText = target.tglGabung;
+            document.getElementById('dash-profile-bulan-aktif').innerText = `${bln} Bulan`;
+            document.getElementById('dash-profile-norek').innerText = target.rek!=='-'?`${target.rek} (${target.bank})`:'-';
+            document.getElementById('dash-profile-status-badge').innerText = isKeluar?'Keluar':'Aktif';
+            document.getElementById('dash-fin-wajib').innerText = formatRupiah(fin.simpananWajib);
+            document.getElementById('dash-fin-tabungan').innerText = formatRupiah(fin.tabungan);
+            document.getElementById('dash-fin-kasbon').innerText = formatRupiah(fin.kasbon);
+            document.getElementById('dash-fin-simpanan-bersih').innerText = formatRupiah(fin.simpananBersih);
+            document.getElementById('dash-fin-kasbon-bersih').innerText = formatRupiah(fin.kasbonBersih);
+            document.getElementById('dash-fin-pinjaman-bersih').innerText = formatRupiah(fin.pinjamanBersih);
+        }
+
+        function renderAllAdminSubTabs() {
+            renderAdminAuditKpi(); renderAdminRekonsiliasi(); renderAdminShuEvaluasi();
+            renderAdminGabungan(); renderAdminMenunggak(); renderAdminWaData();
+            renderAdminTagihanPinjaman(); renderAdminKasbonTable(); renderAdminReminderTable();
+        }
+
+        function renderAdminAuditKpi() {
+            const totalIn = appData.transactions.reduce((a,c)=>a+c.masuk,0), totalOut = appData.transactions.reduce((a,c)=>a+c.keluar,0);
+            const last = appData.transactions[appData.transactions.length - 1] || { saldoGlobal:0, saldoRek:0, saldoCash:0 };
+            const aktif = appData.members.filter(m=>m.status!=='KELUAR');
+            let totalTunggakanWajib = 0;
+            aktif.forEach(m=>{ const bln=calculateBulanBerjalanInklusif(m.tglGabung,'-'); totalTunggakanWajib+=Math.max(0,(bln*150000)-calculateSimpananWajibBersih(m.noAgt,m.nama)); });
+            const totalPokokPj = appData.loans.reduce((a,l)=>a+(l.jumlah||0),0);
+            const rasioLikuiditas = totalPokokPj>0 ? ((last.saldoGlobal/totalPokokPj)*100).toFixed(1)+'%' : '100%';
+            document.getElementById('admin-kpi-cards').innerHTML = `
+                <div class="bg-white/90 p-3 rounded-xl border border-blue-100"><span class="text-[8.5px] font-bold text-slate-500 uppercase">Likuiditas / Pokok PJ</span><h4 class="text-sm font-black text-[#003A70] mt-0.5">${rasioLikuiditas}</h4></div>
+                <div class="bg-white/90 p-3 rounded-xl border border-blue-100"><span class="text-[8.5px] font-bold text-slate-500 uppercase">Tunggakan Wajib</span><h4 class="text-sm font-black text-rose-600 mt-0.5">${formatRupiah(totalTunggakanWajib)}</h4></div>
+                <div class="bg-white/90 p-3 rounded-xl border border-blue-100"><span class="text-[8.5px] font-bold text-slate-500 uppercase">Arus Kas Bersih</span><h4 class="text-sm font-black text-emerald-700 mt-0.5">${formatRupiah(totalIn-totalOut)}</h4></div>
+                <div class="bg-white/90 p-3 rounded-xl border border-blue-100"><span class="text-[8.5px] font-bold text-slate-500 uppercase">Anggota Aktif</span><h4 class="text-sm font-black text-[#005BAA] mt-0.5">${aktif.length} / ${appData.members.length}</h4></div>
+            `;
+            document.getElementById('admin-audit-tbody').innerHTML = `
+                <tr><td class="font-bold">Rekonsiliasi Global vs Rek+Cash</td><td class="text-right font-mono">${formatRupiah(last.saldoGlobal-(last.saldoRek+last.saldoCash))}</td><td>${Math.abs(last.saldoGlobal-(last.saldoRek+last.saldoCash))<1?'Sinkron':'Cek Selisih'}</td></tr>
+                <tr><td class="font-bold">Total Plafon Pinjaman</td><td class="text-right font-mono">${formatRupiah(totalPokokPj)}</td><td>${appData.loans.length} kontrak tercatat</td></tr>
+                <tr><td class="font-bold">Periode Tagihan Aktif (Cut-off ≥16)</td><td class="text-right font-mono">${getBillingPeriodInfo().label}</td><td>Otomatis</td></tr>
+            `;
+        }
+
+        function renderAdminRekonsiliasi() {
+            const last = appData.transactions[appData.transactions.length - 1] || { saldoGlobal:0, saldoRek:0, saldoCash:0 };
+            let rIn=0,rOut=0,cIn=0,cOut=0;
+            appData.transactions.forEach(t=>{ const k=String(t.kodeSaldo).toUpperCase(); if(k==='C'){cIn+=t.masuk;cOut+=t.keluar;}else{rIn+=t.masuk;rOut+=t.keluar;} });
+            document.getElementById('admin-rekon-tbody').innerHTML = `
+                <tr><td class="font-bold">Rekening BCA (R)</td><td class="text-right font-mono font-bold">${formatRupiah(last.saldoRek)}</td><td class="text-right font-mono">${formatRupiah(rIn)}</td><td class="text-right font-mono">${formatRupiah(rOut)}</td><td class="text-center">Aktif</td></tr>
+                <tr><td class="font-bold">Kas Tunai / Cash (C)</td><td class="text-right font-mono font-bold">${formatRupiah(last.saldoCash)}</td><td class="text-right font-mono">${formatRupiah(cIn)}</td><td class="text-right font-mono">${formatRupiah(cOut)}</td><td class="text-center">Aktif</td></tr>
+                <tr><td class="font-bold">Saldo Global</td><td class="text-right font-mono font-black">${formatRupiah(last.saldoGlobal)}</td><td class="text-right font-mono">${formatRupiah(rIn+cIn)}</td><td class="text-right font-mono">${formatRupiah(rOut+cOut)}</td><td class="text-center">Konsolidasi</td></tr>
+            `;
+        }
+
+        function renderAdminShuEvaluasi() {
+            document.getElementById('admin-shu-tbody').innerHTML = appData.members.map((m,i)=>{
+                const fin=getMemberFinancialSummary(m.noAgt,m.nama);
+                const piutang=fin.pinjamanBersih+fin.kasbonBersih;
+                const hak=(fin.simpananWajib+fin.tabungan)-piutang;
+                return `<tr><td>${i+1}</td><td class="font-bold">${m.nama}</td><td class="text-right font-mono">${formatRupiah(fin.simpananWajib)}</td><td class="text-right font-mono">${formatRupiah(fin.tabungan)}</td><td class="text-right font-mono">${formatRupiah(piutang)}</td><td class="text-right font-mono font-bold">${formatRupiah(hak)}</td><td class="text-center no-print"><button onclick='openWaPreviewModal(${JSON.stringify(m.nama)},${JSON.stringify(formatPhoneTo62(m.hp))},${JSON.stringify(buildMemberDetailPreviewText(m))})' class="px-2 py-1 bg-emerald-600 text-white rounded-lg text-[9.5px] font-bold">Preview</button></td></tr>`;
+            }).join('');
+        }
+
+        function exportAdminWorkbook() {
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appData.members), 'ANGGOTA');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appData.transactions), 'TRANSAKSI');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appData.loans), 'PINJAMAN');
+            XLSX.writeFile(wb, `Audit_Koperasi_Jamaya_${getBillingPeriodInfo().label.replace(/\s+/g,'_')}.xlsx`);
+        }
+
+        function renderAdminGabungan() {
+            appData.adminGabunganMap = {};
+            document.getElementById('admin-gabungan-tbody').innerHTML = appData.members.filter(m=>m.status!=='KELUAR').map(m => {
+                const bln = calculateBulanBerjalanInklusif(m.tglGabung, '-');
+                const wajibKurang = Math.max(0,(bln*150000)-calculateSimpananWajibBersih(m.noAgt,m.nama));
+                const wajibTagih = wajibKurang>0?wajibKurang:150000;
+                const angsuranBln = getMemberMonthlyInstallment(m.noAgt,m.nama);
+                const kasbon = getMemberFinancialSummary(m.noAgt,m.nama).kasbonBersih;
+                appData.adminGabunganMap[m.noAgt] = { m, wajibTagih, wajibKurang, angsuranBln, kasbon };
+                const defTotal = (wajibKurang>0?wajibTagih:0)+angsuranBln+kasbon;
+                return `<tr><td class="font-bold">${m.nama}</td><td class="text-center"><label class="inline-flex items-center gap-1"><input type="checkbox" id="chk-w-${m.noAgt}" onchange="recalcGabungan('${m.noAgt}')" ${wajibKurang>0?'checked':''}><span class="font-mono">${formatRupiah(wajibTagih)}</span></label></td><td class="text-center"><label class="inline-flex items-center gap-1"><input type="checkbox" id="chk-p-${m.noAgt}" onchange="recalcGabungan('${m.noAgt}')" ${angsuranBln>0?'checked':''}><span class="font-mono">${formatRupiah(angsuranBln)}</span></label></td><td class="text-center"><label class="inline-flex items-center gap-1"><input type="checkbox" id="chk-k-${m.noAgt}" onchange="recalcGabungan('${m.noAgt}')" ${kasbon>0?'checked':''}><span class="font-mono">${formatRupiah(kasbon)}</span></label></td><td class="text-right font-mono font-black" id="tot-g-${m.noAgt}">${formatRupiah(defTotal)}</td><td class="text-center no-print"><button onclick="previewGabunganWa('${m.noAgt}')" class="px-2 py-1 bg-emerald-600 text-white rounded-lg text-[9.5px] font-bold"><i class="fa-brands fa-whatsapp"></i> Preview</button></td></tr>`;
+            }).join('');
+        }
+        function recalcGabungan(id) {
+            const d = appData.adminGabunganMap[id]; if(!d) return;
+            const tot = (document.getElementById(`chk-w-${id}`).checked?d.wajibTagih:0)+(document.getElementById(`chk-p-${id}`).checked?d.angsuranBln:0)+(document.getElementById(`chk-k-${id}`).checked?d.kasbon:0);
+            document.getElementById(`tot-g-${id}`).innerText = formatRupiah(tot);
+        }
+        function previewGabunganWa(id) {
+            const d = appData.adminGabunganMap[id]; if(!d) return;
+            const p = getBillingPeriodInfo();
+            let lines = [], total = 0;
+            if(document.getElementById(`chk-w-${id}`).checked){lines.push(`1. Simpanan Wajib : *${formatRupiah(d.wajibTagih)}*`);total+=d.wajibTagih;}
+            if(document.getElementById(`chk-p-${id}`).checked){lines.push(`2. Angsuran Pinjaman : *${formatRupiah(d.angsuranBln)}*`);total+=d.angsuranBln;}
+            if(document.getElementById(`chk-k-${id}`).checked){lines.push(`3. Sisa Kasbon : *${formatRupiah(d.kasbon)}*`);total+=d.kasbon;}
+            if(!lines.length) return;
+            openWaPreviewModal(d.m.nama, formatPhoneTo62(d.m.hp), [waHeader('SURAT TAGIHAN GABUNGAN RESMI', p.label), `• Nama Anggota : *${d.m.nama}* (No. #${d.m.noAgt})`, `• Jabatan : _${d.m.jabatan} / ${d.m.bagian}_`, `\n*RINCIAN KEWAJIBAN*\n${lines.join('\n')}`, `\n*Total Tagihan Gabungan : ${formatRupiah(total)}*`, waFooter()].join('\n'));
+        }
+
+        function renderAdminMenunggak() {
+            let html = '', no = 0;
+            appData.members.filter(m=>m.status!=='KELUAR').forEach(m => {
+                const bln = calculateBulanBerjalanInklusif(m.tglGabung,'-');
+                const tw = Math.max(0,(bln*150000)-calculateSimpananWajibBersih(m.noAgt,m.nama));
+                const fin = getMemberFinancialSummary(m.noAgt,m.nama);
+                if(tw>0||fin.kasbonBersih>0||fin.pinjamanBersih>0){
+                    no++;
+                    html += `<tr><td>${no}</td><td class="font-bold">${m.nama}</td><td class="text-right font-mono">${formatRupiah(tw)}</td><td class="text-right font-mono">${formatRupiah(fin.kasbonBersih)}</td><td class="text-right font-mono">${formatRupiah(fin.pinjamanBersih)}</td><td class="text-center">Menunggak</td><td class="text-center no-print"><button onclick='openWaPreviewModal(${JSON.stringify(m.nama)},${JSON.stringify(formatPhoneTo62(m.hp))},${JSON.stringify(buildMemberDetailPreviewText(m))})' class="px-2 py-1 bg-emerald-600 text-white rounded-lg text-[9.5px] font-bold">Preview</button></td></tr>`;
+                }
+            });
+            document.getElementById('admin-menunggak-tbody').innerHTML = html || `<tr><td colspan="7" class="p-4 text-center">Tidak ada tunggakan.</td></tr>`;
+        }
+
+        function renderAdminWaData() {
+            document.getElementById('admin-wadata-tbody').innerHTML = appData.members.map((m,i) => {
+                const fin = getMemberFinancialSummary(m.noAgt,m.nama);
+                const last = sortByNoTrxOrDateDesc(appData.transactions.filter(t=>String(t.noAgt)===String(m.noAgt)||t.nama.toLowerCase()===m.nama.toLowerCase()),'noTrx','tgl')[0];
+                const info = last?`${last.noTrx||'-'} (${last.tgl})`:'-';
+                return `<tr><td>${i+1}</td><td class="font-bold">${m.nama}</td><td class="font-mono">+${formatPhoneTo62(m.hp)}</td><td class="text-right font-mono">${formatRupiah(fin.simpananWajib)}</td><td class="text-right font-mono">${formatRupiah(fin.tabungan)}</td><td>${info}</td><td class="text-center no-print"><button onclick='openWaPreviewModal(${JSON.stringify(m.nama)},${JSON.stringify(formatPhoneTo62(m.hp))},${JSON.stringify(buildMemberDetailPreviewText(m))})' class="px-2 py-1 bg-emerald-600 text-white rounded-lg text-[9.5px] font-bold">Preview</button></td></tr>`;
+            }).join('');
+        }
+
+        function renderAdminTagihanPinjaman() {
+            let html = '';
+            sortByNoTrxOrDateDesc(appData.loans,'noPj','tgl').forEach(l => {
+                let paid = 0;
+                appData.transactions.forEach(t=>{if(String(t.kodeTrans).toUpperCase()==='CI'&&(String(t.noReff)===String(l.noPj)||String(t.noReff)===String(l.kodeTr)))paid+=t.masuk;});
+                if(paid===0&&l.angsuranMasuk) paid=l.angsuranMasuk;
+                const sisa = Math.max(0,l.jumlah-paid); if(sisa<=0) return;
+                const m = appData.members.find(x=>String(x.noAgt)===String(l.noAgt)||x.nama.toLowerCase()===l.nama.toLowerCase());
+                const bln = m?calculateBulanBerjalanInklusif(m.tglGabung,'-'):1;
+                const tw = Math.max(0,(bln*150000)-(m?calculateSimpananWajibBersih(m.noAgt,m.nama):0));
+                const kl = m?getMemberFinancialSummary(m.noAgt,m.nama).kasbonBersih:0;
+                html += `<tr><td class="font-mono font-bold">${l.noPj}</td><td class="font-bold">${l.nama}</td><td class="text-right font-mono">${formatRupiah(l.jumlah)}</td><td class="text-right font-mono font-bold">${formatRupiah(sisa)}</td><td class="text-right font-mono">${formatRupiah(l.jumlahPerBulan)}</td><td class="text-right font-mono">${formatRupiah(tw)}</td><td class="text-center no-print"><button onclick='openWaPreviewModal(${JSON.stringify(l.nama)},${JSON.stringify(formatPhoneTo62(m?.hp))},${JSON.stringify(buildLoanPreviewText(l,tw,kl))})' class="px-2 py-1 bg-rose-600 text-white rounded-lg text-[9.5px] font-bold">Preview</button></td></tr>`;
+            });
+            document.getElementById('admin-tagihan-pj-tbody').innerHTML = html || `<tr><td colspan="7" class="p-4 text-center">Tidak ada pinjaman aktif.</td></tr>`;
+        }
+
+        function renderAdminKasbonTable() {
+            let map = {};
+            appData.transactions.forEach(t=>{
+                const kt=String(t.kodeTrans).toUpperCase();
+                if(kt==='KA'){const id=(t.noReff&&t.noReff!=='0')?t.noReff:t.noTrx;if(!map[id])map[id]={id,tgl:t.tgl,noAgt:t.noAgt,nama:t.nama,plafon:0,bayar:0};map[id].plafon+=t.keluar;}
+                if(kt==='BA'){const id=String(t.noReff||'').trim();if(map[id])map[id].bayar+=t.masuk;}
+            });
+            let html = '';
+            const p = getBillingPeriodInfo();
+            sortByNoTrxOrDateDesc(Object.values(map),'id','tgl').forEach(k=>{
+                const sisa=Math.max(0,k.plafon-k.bayar);if(sisa<=0)return;
+                const m=appData.members.find(x=>String(x.noAgt)===String(k.noAgt)||x.nama.toLowerCase()===k.nama.toLowerCase());
+                const msg=[waHeader('PERINGATAN PELUNASAN KASBON', p.label), `• No. Kasbon : *${k.id}*`, `• Nama Anggota : *${k.nama}*`, `• Tanggal Cair : _${k.tgl}_`, `• Plafon Kasbon : ${formatRupiah(k.plafon)}`, `• Sudah Dibayar : ${formatRupiah(k.bayar)}`, `• *Sisa Kasbon : ${formatRupiah(sisa)}*`, waFooter()].join('\n');
+                html+=`<tr><td class="font-mono font-bold">${k.id}</td><td>${k.tgl}</td><td class="font-bold">${k.nama}</td><td class="text-right font-mono">${formatRupiah(k.plafon)}</td><td class="text-right font-mono">${formatRupiah(k.bayar)}</td><td class="text-right font-mono font-bold">${formatRupiah(sisa)}</td><td class="text-center no-print"><button onclick='openWaPreviewModal(${JSON.stringify(k.nama)},${JSON.stringify(formatPhoneTo62(m?.hp))},${JSON.stringify(msg)})' class="px-2 py-1 bg-amber-600 text-white rounded-lg text-[9.5px] font-bold">Preview</button></td></tr>`;
+            });
+            document.getElementById('admin-kasbon-tbody').innerHTML = html || `<tr><td colspan="7" class="p-4 text-center">Tidak ada kasbon menunggak.</td></tr>`;
+        }
+
+        function renderAdminReminderTable() {
+            let html='',c=0;
+            const p = getBillingPeriodInfo();
+            appData.members.filter(m=>m.status!=='KELUAR').forEach(m=>{
+                const bln=calculateBulanBerjalanInklusif(m.tglGabung,'-'),bayar=calculateSimpananWajibBersih(m.noAgt,m.nama),kurang=(bln*150000)-bayar;
+                if(kurang>0){c++;const msg=[waHeader('PENGINGAT SIMPANAN WAJIB', p.label), `• Nama Anggota : *${m.nama}* (No. #${m.noAgt})`, `• Jabatan : _${m.jabatan} / ${m.bagian}_`, `• Bulan Aktif : *${bln} Bulan*`, `• Target Kumulatif : ${formatRupiah(bln*150000)}`, `• Total Terbayar : ${formatRupiah(bayar)}`, `• *Kekurangan Wajib : ${formatRupiah(kurang)}*`, waFooter()].join('\n');
+                html+=`<tr><td>${c}</td><td class="font-bold">${m.nama}</td><td>${m.jabatan}</td><td class="font-mono">+${formatPhoneTo62(m.hp)}</td><td class="text-center">${bln} Bln</td><td class="text-right font-mono">${formatRupiah(bayar)}</td><td class="text-right font-mono font-bold">-${formatRupiah(kurang)}</td><td class="text-center no-print"><button onclick='openWaPreviewModal(${JSON.stringify(m.nama)},${JSON.stringify(formatPhoneTo62(m.hp))},${JSON.stringify(msg)})' class="px-2 py-1 bg-emerald-600 text-white rounded-lg text-[9.5px] font-bold">Preview</button></td></tr>`;}
+            });
+            document.getElementById('admin-reminder-tbody').innerHTML = html || `<tr><td colspan="8" class="p-4 text-center">Semua anggota lunas wajib.</td></tr>`;
+        }
+
+        function renderMembersBalanceTable(data) {
+            document.getElementById('members-balance-tbody').innerHTML = data.map(m=>{
+                const isK=m.status==='KELUAR',bln=calculateBulanBerjalanInklusif(m.tglGabung,isK?m.tglKeluar:'-'),wb=calculateSimpananWajibBersih(m.noAgt,m.nama),sel=isK?0:(bln*150000)-wb;
+                return `<tr><td class="font-mono font-bold">${m.noAgt}</td><td class="font-bold">${m.nama}</td><td>${m.jabatan}</td><td>${m.tglGabung}</td><td class="text-center">${bln} Bln</td><td class="text-right font-mono font-bold">${formatRupiah(wb)}</td><td class="text-right">${sel>0?`<span class="font-mono font-bold text-rose-600">-${formatRupiah(sel)}</span>`:`Lunas`}</td><td>${isK?m.tglKeluar:'-'}</td><td class="text-center">${isK?'Keluar':'Aktif'}</td><td class="text-center no-print"><button onclick="selectMemberForReport('${m.noAgt}')" class="px-2 py-0.5 bg-[#005BAA] text-white rounded text-[9.5px] font-bold">Lap</button></td></tr>`;
+            }).join('');
+        }
+        function selectMemberForReport(id){document.getElementById('member-selector').value=id;switchTab('member-report');renderMemberDetail();}
+
+        function renderTransactionsFullTable(data) {
+            document.getElementById('transactions-full-tbody').innerHTML = data.map(t=>{
+                const ks=String(t.kodeSaldo).trim().toUpperCase();
+                return `<tr><td class="font-mono font-bold">${t.noTrx||'-'}</td><td>${t.tgl}</td><td class="font-bold">${t.nama}</td><td>${t.jenisSimpanan}</td><td class="text-right font-bold">${t.masuk>0?formatRupiah(t.masuk):'-'}</td><td class="text-right font-bold">${t.keluar>0?formatRupiah(t.keluar):'-'}</td><td class="text-center">${ks==='C'?'Cash':(ks==='R'?'Rekening':'-')}</td><td class="text-right font-mono font-bold">${formatRupiah(t.saldoGlobal)}</td><td class="text-right font-mono">${formatRupiah(t.saldoRek)}</td><td class="text-right font-mono">${formatRupiah(t.saldoCash)}</td></tr>`;
+            }).join('');
+        }
+
+        function renderLoansTable(data) {
+            document.getElementById('loans-tbody').innerHTML = data.map(l=>{
+                let paid=0;appData.transactions.forEach(t=>{if(String(t.kodeTrans).toUpperCase()==='CI'&&(String(t.noReff)===String(l.noPj)||String(t.noReff)===String(l.kodeTr)))paid+=t.masuk;});
+                if(paid===0&&l.angsuranMasuk)paid=l.angsuranMasuk;
+                return `<tr><td class="font-mono font-bold">${l.noPj}</td><td>${l.tgl}</td><td class="font-bold">${l.nama}</td><td class="text-right font-mono font-bold">${formatRupiah(l.jumlah)}</td><td class="text-right font-mono font-bold">${formatRupiah(paid)}</td><td class="text-right font-mono font-black">${formatRupiah(Math.max(0,l.jumlah-paid))}</td><td class="text-center">${l.tenor} Bln</td><td class="text-center no-print"><button onclick="showLoanDetail('${l.noPj}')" class="px-2 py-0.5 bg-[#005BAA] text-white rounded text-[9.5px] font-bold">Detail</button></td></tr>`;
+            }).join('');
+        }
+
+        function showLoanDetail(noPj) {
+            const loan=appData.loans.find(l=>l.noPj===noPj);if(!loan)return;
+            appData.activeLoanDetailNoPj = noPj;
+            const m=appData.members.find(x=>x.noAgt===String(loan.noAgt)||x.nama.toLowerCase()===loan.nama.toLowerCase());
+            const inst=sortByNoTrxOrDateDesc(appData.transactions.filter(t=>String(t.kodeTrans).toUpperCase()==='CI'&&(String(t.noReff)===String(noPj)||String(t.noReff)===String(loan.kodeTr))),'noTrx','tgl');
+            const totalBayar = inst.reduce((a,c)=>a+c.masuk,0) || (loan.angsuranMasuk||0);
+            const sisa = Math.max(0,(loan.jumlah||0)-totalBayar);
+            document.getElementById('loan-modal-title').innerText=`DATA PINJAMAN [${loan.noPj}] — ${loan.nama}`;
+            document.getElementById('loan-modal-summary').innerHTML=`
+                <div class="bg-[#F5FAFF] p-3 rounded-xl border border-blue-100 space-y-1">
+                    <div class="flex justify-between"><span>No. PJ / Kode:</span><strong>${loan.noPj} / ${loan.kodeTr}</strong></div>
+                    <div class="flex justify-between"><span>Tgl Pinjam:</span><strong>${loan.tgl}</strong></div>
+                    <div class="flex justify-between"><span>No HP:</span><strong>${m?m.hp:'-'}</strong></div>
+                    <div class="flex justify-between"><span>Rekening:</span><strong>${m?m.rek+' ('+m.bank+')':'-'}</strong></div>
+                    <div class="flex justify-between"><span>Keperluan:</span><strong>${loan.keperluan}</strong></div>
+                </div>
+                <div class="bg-[#F5FAFF] p-3 rounded-xl border border-blue-100 space-y-1">
+                    <div class="flex justify-between"><span>Pokok Pinjaman:</span><strong>${formatRupiah(loan.jumlah)}</strong></div>
+                    <div class="flex justify-between"><span>Tenor / Cicilan:</span><strong>${loan.tenor} Bln / ${formatRupiah(loan.jumlahPerBulan)}</strong></div>
+                    <div class="flex justify-between"><span>Angsuran Masuk:</span><strong>${formatRupiah(totalBayar)}</strong></div>
+                    <div class="flex justify-between"><span>Sisa Pokok:</span><strong class="text-rose-700">${formatRupiah(sisa)}</strong></div>
+                    <div class="flex justify-between"><span>Pembayaran:</span><strong>${loan.pembayaran}</strong></div>
+                </div>`;
+            document.getElementById('loan-modal-installments-tbody').innerHTML=inst.map(i=>`<tr><td class="font-mono">${i.noTrx||'-'}</td><td>${i.tgl}</td><td class="font-mono">${i.noReff||'-'}</td><td>${i.ket}</td><td class="text-right font-mono font-bold">${formatRupiah(i.masuk)}</td></tr>`).join('')||`<tr><td colspan="5" class="p-3 text-center text-slate-400">Belum ada angsuran masuk.</td></tr>`;
+            document.getElementById('loan-detail-modal').classList.remove('hidden');
+        }
+        function closeLoanDetailModal(){document.getElementById('loan-detail-modal').classList.add('hidden');}
+        function printLoanModal(){
+            document.body.classList.add('printing-loan-modal');
+            window.print();
+            setTimeout(()=>document.body.classList.remove('printing-loan-modal'),300);
+        }
+
+        function populateMemberReportSelector(){document.getElementById('member-selector').innerHTML=`<option value="">-- Pilih Anggota --</option>`+appData.members.map(m=>`<option value="${m.noAgt}">${m.noAgt} - ${m.nama}</option>`).join('');}
+        function renderMemberDetail(){
+            const noAgt=document.getElementById('member-selector').value;if(!noAgt)return;
+            const m=appData.members.find(x=>String(x.noAgt)===String(noAgt));if(!m)return;
+            document.getElementById('rep-name').innerText=m.nama;
+            document.getElementById('rep-meta').innerText=`${m.jabatan} / ${m.bagian} • No. #${m.noAgt}`;
+            document.getElementById('rep-reg').innerText=m.noMasuk;document.getElementById('rep-nik').innerText=m.nik;
+            document.getElementById('rep-tgl').innerText=m.tglGabung;document.getElementById('rep-rek').innerText=m.rek!=='-'?`${m.rek} (${m.bank})`:'-';
+            const trx=sortByNoTrxOrDateDesc(appData.transactions.filter(t=>(String(t.noAgt)===String(noAgt)||t.nama.toLowerCase()===m.nama.toLowerCase())&&String(t.kodeTrans).toUpperCase()!=='CA'),'noTrx','tgl');
+            const fin=getMemberFinancialSummary(m.noAgt,m.nama);
+            document.getElementById('rep-net-balance').innerText=formatRupiah(trx.reduce((a,c)=>a+c.masuk-c.keluar,0));
+            document.getElementById('rep-box-wajib').innerText=formatRupiah(fin.simpananWajib);
+            document.getElementById('rep-box-tabungan').innerText=formatRupiah(fin.tabungan);
+            document.getElementById('rep-box-pinjaman').innerText=formatRupiah(fin.pinjamanBersih);
+            document.getElementById('rep-box-kasbon').innerText=formatRupiah(fin.kasbonBersih);
+            let run=0;
+            document.getElementById('member-trx-tbody').innerHTML=trx.map(t=>{run+=(t.masuk-t.keluar);return `<tr><td class="font-mono font-bold">${t.noTrx||'-'}</td><td>${t.tgl}</td><td class="text-center font-mono">${t.noReff&&t.noReff!=='0'?t.noReff:'-'}</td><td>${t.jenisSimpanan}</td><td>${t.ket}</td><td class="text-right font-bold">${t.masuk>0?formatRupiah(t.masuk):'-'}</td><td class="text-right font-bold">${t.keluar>0?formatRupiah(t.keluar):'-'}</td><td class="text-right font-mono font-black">${formatRupiah(run)}</td></tr>`;}).join('');
+        }
+        function copyRekeningNumber(){navigator.clipboard.writeText(document.getElementById('bca-account-number').innerText.trim()).then(()=>{const el=document.getElementById('copy-btn-text');el.innerText='Disalin!';setTimeout(()=>el.innerText='Salin',2000);});}
+        function sendLoanWhatsApp(e){
+            e.preventDefault();
+            const p = getBillingPeriodInfo();
+            const nama = document.getElementById('wa-name').value.trim();
+            const tgl = document.getElementById('wa-date').value.trim();
+            const nom = parseInt(document.getElementById('wa-amount').value)||0;
+            const tenor = document.getElementById('wa-tenor').value;
+            const rek = document.getElementById('wa-rek').value.trim();
+            const kep = document.getElementById('wa-purpose').value.trim();
+            const msg = [waHeader('FORMULIR PENGAJUAN PINJAMAN RESMI', p.label), `• Pemohon : *${nama}*`, `• Tanggal Pengajuan : _${tgl}_`, `• Nominal Diajukan : *${formatRupiah(nom)}*`, `• Tenor : *${tenor}*`, `• Rekening Pencairan : _${rek}_`, `• Keperluan : _${kep}_`, waFooter()].join('\n');
+            openWaPreviewModal('Bendahara Koperasi Jamaya', '6285311254227', msg);
+        }
+
+        const tabTitles={
+            'dashboard':['Dashboard','Ringkasan profil pribadi, saldo global, dan transaksi terbaru.'],
+            'global-detail':['Rincian Global','Analisis detail seluruh arus kas, simpanan, piutang, dan pos keuangan.'],
+            'members':['Anggota','Daftar anggota koperasi beserta evaluasi simpanan wajib.'],
+            'transactions':['Transaksi','Seluruh catatan arus kas dengan No Trx / tanggal terbaru di atas.'],
+            'loans':['Pinjaman','Daftar pinjaman anggota beserta popup rincian & angsuran masuk.'],
+            'member-report':['Lap. Anggota','Laporan rinci saldo dan mutasi per anggota.'],
+            'bank-accounts':['Rekening','Informasi rekening resmi pembayaran koperasi.'],
+            'loan-submission':['Ajukan PJ','Formulir pengajuan pinjaman via WhatsApp.'],
+            'reports':['Rekap Kas','Analisis arus kas global, rekening, dan tunai.'],
+            'ad-art':['AD & ART','Anggaran Dasar & Anggaran Rumah Tangga Koperasi Jamaya (Lengkap).'],
+            'admin-panel':['Admin','Audit analis, rekonsiliasi, SHU, penagihan & preview WA.']
+        };
+
+        function switchTab(tabId) {
+            ['dashboard','global-detail','members','transactions','loans','member-report','bank-accounts','loan-submission','reports','ad-art','admin-panel'].forEach(t=>{
+                const v=document.getElementById(`view-${t}`);if(v){v.classList.add('hidden');v.classList.remove('tab-content-active');}
+                const b=document.getElementById(`tab-${t}`);if(b)b.classList.remove('active');
+            });
+            const av=document.getElementById(`view-${tabId}`);if(av){av.classList.remove('hidden');void av.offsetWidth;av.classList.add('tab-content-active');}
+            const ab=document.getElementById(`tab-${tabId}`);if(ab)ab.classList.add('active');
+            if(tabTitles[tabId]){document.getElementById('page-title').innerText=tabTitles[tabId][0];document.getElementById('page-subtitle').innerText=tabTitles[tabId][1];}
+            window.scrollTo({top:0,behavior:'smooth'});
+            setTimeout(refreshRevealItems,60);
+        }
+
+        function formatRupiah(n){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);}
+        function excelDateToJSDate(serial){if(!serial||isNaN(serial))return '-';return new Date(Math.floor(serial-25569)*86400*1000).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'});}
+        function filterMembers(){const q=document.getElementById('member-search').value.toLowerCase();renderMembersBalanceTable(appData.members.filter(m=>m.nama.toLowerCase().includes(q)||m.nik.toLowerCase().includes(q)));}
+        function filterTransactions(){const q=document.getElementById('trx-search').value.toLowerCase();renderTransactionsFullTable(sortByNoTrxOrDateDesc(appData.transactions.filter(t=>t.nama.toLowerCase().includes(q)||String(t.noTrx||'').toLowerCase().includes(q)||t.ket.toLowerCase().includes(q)),'noTrx','tgl'));}
+        function filterLoans(){const q=document.getElementById('loan-search').value.toLowerCase();renderLoansTable(sortByNoTrxOrDateDesc(appData.loans.filter(l=>l.nama.toLowerCase().includes(q)||l.keperluan.toLowerCase().includes(q)||l.noPj.toLowerCase().includes(q)),'noPj','tgl'));}
+    </script>
+</body>
+</html>
